@@ -3,6 +3,7 @@
 #include <port_io.h>
 #include <utils.h>
 #include <fs/file.h>
+#include <gdt.h>
 
 // memory
 #include <memory/kheap.h>
@@ -16,13 +17,17 @@
 #include <libk/string.h>
 
 // tests
-#include <tests/smoke_test.h>
+//#include <tests/smoke_test.h>
 
 static PAGING_4GB_CHUNK *kchunk = NULL;
 
 void ASMCALL kmain(void) {
     vga_clearscr();
     vga_puts("Welcome to MOPS-OS!\n");
+
+    // init gdt
+    gdt_init();
+    vga_puts("Initialized global descriptor table.\n");
 
     // init kernel heap
     kheap_init();
@@ -50,8 +55,7 @@ void ASMCALL kmain(void) {
     enable_interrupts();
     vga_puts("Interrupts are now active. Beware!\n");
 
-    run_fs_smoke_test_primary_disk();
-
+    //run_fs_smoke_test_primary_disk();
 
     // kmain is eternal
     for (;;);

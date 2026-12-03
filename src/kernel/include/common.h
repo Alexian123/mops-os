@@ -36,6 +36,8 @@
 #define MAX_FILESYSTEM_NAME_LEN     16
 #define MAX_FILESYSTEMS             16
 #define MAX_FILE_DESCRIPTORS        512
+
+#define NUM_GDT_SEGMENTS            3 
 /* ------------------------------------------------------------------- */
 
 
