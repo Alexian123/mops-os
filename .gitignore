@@ -4,6 +4,7 @@
 *.bin
 *.img
 *.so
+*.zip
 build/
 toolchain/
-pugfs/
+pugfs-main
