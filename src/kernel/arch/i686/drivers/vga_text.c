@@ -1,5 +1,7 @@
 #include <drivers/vga_text.h>
 #include <common.h>
+#include <libk/string.h>
+#include <libk/stdlib.h>
 
 #define VGA_ADDRESS 0xB8000
 
@@ -74,5 +76,13 @@ void vga_puts(const char *str) {
     while (*str) {
         vga_putc(*str);
         ++str;
+    }
+}
+
+void vga_puti(int i) {
+    char buf[16];
+    memset(buf, 0, sizeof(buf));
+    if (itoa(buf, i) == STATUS_OK) {
+        vga_puts(buf);
     }
 }

@@ -5,6 +5,7 @@ include config/global.mk
 all: raw
 
 include config/toolchain.mk
+include config/pugfs.mk
 
 RAW_IMAGE=$(BUILD_DIR)/mops-os.bin
 
@@ -18,9 +19,10 @@ debug: raw
 	gdb -x $(SCRIPTS_DIR)/debug.gdb
 
 raw: kernel bootloader
-	dd if=$(BUILD_DIR)/bootloader/boot.bin >> $(RAW_IMAGE)
+	dd if=$(BUILD_DIR)/bootloader/boot.bin > $(RAW_IMAGE)
 	dd if=$(BUILD_DIR)/kernel/kernel.bin >> $(RAW_IMAGE)
 	dd if=/dev/zero bs=1048576 count=16 >> $(RAW_IMAGE)
+	pugfs_formatter 512 200 1 $(RAW_IMAGE) -f
 
 kernel: always
 	$(MAKE) -C $(KERNEL_SRC_DIR)

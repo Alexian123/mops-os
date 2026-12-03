@@ -8,28 +8,22 @@ DATA_SEG equ gdt_data - gdt_start
 jmp short init_cs
 nop
 
-; FAT16 header
-OEMIdentifier:              db 'MOPSOS  '       ; 8 bytes
-BytesPerSector:             dw 0x200            ; 512 bytes (usually)
-SectorsPerCluster:          db 0x80
-ReservedSectors:            dw 200              ; for the whole kernel; TODO: try loading it from a file ;)
-Fats:                       db 2                ; 2 FAT copies
-RootDirEntries:             dw 0x40
-NumSectors:                 dw 0                ; unused
-MediaType:                  db 0xF8             ; ??
-SectorsPerFAT:              dw 0x100
-SectorsPerTrack:            dw 0x20
-NumberOfHeads:              dw 0x40
-HiddenSectors:              dd 0
-SectorsBig:                 dd 0x773594         ; what?
-
-; Extended BPB (DOS 4.0)
-DriveNumber:                db 0x80
-WinNTBit:                   db 0
-Signature:                  db 0x29
-VolumeID:                   dd 0xD105
-VolumeIDString:             db 'MOPSOS BOOT'    ; 11 bytes
-SystemIDString:             db 'FAT16   '       ; 8 bytes
+; PugFS Header Structure
+; will be filled by the image creation tool
+PugFSMagic:                     dd 0 
+PugFSVersion:                   dw 0
+PugFSSectorSize:                dw 0            ; bytes
+PugFSSectorsPerCluster:         dw 0
+PugFSHeaderSize:                dw 0            ; bytes
+PugFSFlags:                     dw 0
+PugFSTotalSectors:              dd 0            
+PugFSReservedSectors:           dd 0            ; this is where the bootloader & kernel live
+PugFSFTableStartSector:         dd 0
+PugFSFTableSectors:             dd 0
+PugFSDataStartSector:           dd 0
+PugFSDataSectors:               dd 0
+PugFSRootDirStartingIndex:      dd 0
+PugFSChecksum:                  dd 0
 
 init_cs:
     jmp 0x0000:start    ; set CS = 0x000 
@@ -107,9 +101,9 @@ message:    db 'Loading kernel...', 0Dh, 0Ah, 0
 
 [BITS 32]
 pmode_start:
-    mov eax, 1          ; starting sector LBA (bootloader=0)
-    mov ecx, 100        ; total sectors to read
-    mov edi, 0x0100000  ; target buffer (1MB)
+    mov eax, 1                          ; starting sector LBA (bootloader=0)
+    mov ecx, [PugFSReservedSectors]     ; total sectors to read
+    mov edi, 0x0100000                  ; target buffer (1MB)
     call ata_lba_read
     jmp CODE_SEG:0x0100000
 

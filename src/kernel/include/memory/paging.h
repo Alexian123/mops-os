@@ -22,7 +22,7 @@ void paging_switch(u32 *dir);
 // must be called after loading a page dir
 extern void ASMCALL paging_enable(void);
 
-bool paging_is_aligned(void *addr);
+int paging_is_aligned(void *addr);
 
 // val[31:12] = phys addr
 int paging_set(u32 *dir, void *vaddr, u32 val);

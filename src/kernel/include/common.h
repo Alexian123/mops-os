@@ -4,7 +4,6 @@
 /* ------------------------- Compiler Headers ------------------------ */
 #include <stdint.h>
 #include <stddef.h>
-#include <stdbool.h>
 /* ------------------------------------------------------------------- */
 
 
@@ -27,6 +26,7 @@
 #define KERNEL_HEAP_TABLE_ADDRESS   0x00007E00
 
 #define DISK_SECTOR_SIZE            512 // bytes
+#define DISK_TOTAL_SECTORS          1000 // TODO:  read real capacity instead of hardcoding it
 
 // Path format: drive_no:/text/text/...
 #define PATH_MAX_LEN                128 // bytes

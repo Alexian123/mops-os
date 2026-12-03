@@ -1,6 +1,5 @@
 #include <memory/kheap.h>
 #include <memory/heap.h>
-#include <drivers/vga_text.h>
 #include <utils.h>
 #include <libk/string.h>
 

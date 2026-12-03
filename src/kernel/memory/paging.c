@@ -57,7 +57,7 @@ void paging_switch(u32 *dir) {
     current_dir = dir;
 }
 
-bool paging_is_aligned(void *addr) {
+int paging_is_aligned(void *addr) {
     return ((u32)addr % PAGING_PAGE_SIZE) == 0;
 }
 

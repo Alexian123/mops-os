@@ -1,5 +1,6 @@
 #include <libk/stdlib.h>
 #include <libk/ctype.h>
+#include <common.h>
 
 int itoa(char *dest, int num) {
     if (!dest) return -STATUS_INVALID_ARG_ERROR;
@@ -30,4 +31,31 @@ int itoa(char *dest, int num) {
 
     dest[digits] = 0;
     return STATUS_OK;
+}
+
+int atoi(const char *str) {
+    if (!str) return 0;
+
+    int result = 0;
+    int sign = 1;
+
+    // Skip whitespace
+    while (*str == ' ' || (*str >= '\t' && *str <= '\r'))
+        str++;
+
+    // Parse sign
+    if (*str == '-') {
+        sign = -1;
+        str++;
+    } else if (*str == '+') {
+        str++;
+    }
+
+    // Parse digits
+    while (*str >= '0' && *str <= '9') {
+        result = result * 10 + (*str - '0');
+        str++;
+    }
+
+    return result * sign;
 }

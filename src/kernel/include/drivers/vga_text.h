@@ -7,5 +7,6 @@
 void vga_clearscr(void);
 void vga_putc(char c);
 void vga_puts(const char *str);
+void vga_puti(int i);
 
 #endif

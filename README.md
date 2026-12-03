@@ -1,19 +1,23 @@
 # mops-os
 
 ## Dependencies (Ubuntu/Debian packages) - WIP
-- wget
-- tar
-- build-essential
-- bison
-- flex
-- libgmp3-dev
-- libmpc-dev
-- libmpfr-dev
-- texinfo
-- libisl-dev
-- nasm
-- qemu-system-x86
-- gdb
+
+```
+wget
+tar
+build-essential
+bison
+flex
+libgmp3-dev
+libmpc-dev
+libmpfr-dev
+texinfo
+libisl-dev
+nasm
+qemu-system-x86
+gdb
+unzip
+```
 
 ## Build & Run Instructions
 
@@ -22,12 +26,17 @@
 make toolchain
 ```
 
-- Build project
+- Build pugfs host tools:
+```sh
+make pugfs
+```
+
+- Build project:
 ```sh
 make    # defaults to 'make all'
 ```
 
-- Build and run in QEMU
+- Build and run in QEMU:
 ```sh
 make run
 ```

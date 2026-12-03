@@ -26,6 +26,7 @@ export PROJECT_ROOT_DIR=$(abspath .)
 export SCRIPTS_DIR=$(PROJECT_ROOT_DIR)/scripts
 export CONFIG_DIR=$(PROJECT_ROOT_DIR)/config
 export TOOLCHAIN_DIR=$(PROJECT_ROOT_DIR)/toolchain
+export PUGFS_DIR=$(PROJECT_ROOT_DIR)/pugfs
 export BUILD_DIR=$(PROJECT_ROOT_DIR)/build
 export SRC_DIR=$(PROJECT_ROOT_DIR)/src
 export BOOTLOADER_SRC_DIR=$(SRC_DIR)/bootloader
@@ -40,3 +41,6 @@ BINUTILS_VERSION = 2.37
 BINUTILS_URL = https://ftp.gnu.org/gnu/binutils/binutils-$(BINUTILS_VERSION).tar.xz
 GCC_VERSION = 11.2.0
 GCC_URL = https://ftp.gnu.org/gnu/gcc/gcc-$(GCC_VERSION)/gcc-$(GCC_VERSION).tar.xz
+
+# PugFS tools
+PUGFS_URL = https://github.com/Alexian123/pugfs/archive/refs/heads/main.zip
