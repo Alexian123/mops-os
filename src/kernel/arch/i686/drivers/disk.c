@@ -20,6 +20,7 @@
 #define ATA_CMD_READ         0x20
 #define ATA_CMD_WRITE        0x30
 #define ATA_CMD_FLUSH        0xE7
+#define ATA_CMD_IDENTIFY     0xEC
 
 #define ATA_STATUS_BSY       0x80
 #define ATA_STATUS_DF        0x20
@@ -53,7 +54,7 @@ static int _ata_wait_not_busy(void) {
             if (status & (ATA_STATUS_ERR | ATA_STATUS_DF))
                 return -STATUS_IO_ERROR;
 
-            return 0;
+            return STATUS_OK;
         }
     }
 
@@ -72,7 +73,7 @@ static int _ata_wait_drq(void) {
                 return -STATUS_IO_ERROR;
 
             if (status & ATA_STATUS_DRQ)
-                return 0;
+                return STATUS_OK;
         }
     }
 
@@ -91,13 +92,13 @@ static int _ata_prepare_command(u32 lba, int total, u8 command) {
     if (lba > 0x0FFFFFFF || (u32)(total - 1) > 0x0FFFFFFF - lba)
         return -STATUS_INVALID_ARG_ERROR;
 
-    // Select primary master and LBA mode.
+    // select primary master and LBA mode
     outb(ATA_PRIMARY_IO + ATA_REG_HDDEVSEL, 0xE0 | ((lba >> 24) & 0x0F));
 
     _ata_400ns_delay();
 
     int res = _ata_wait_not_busy();
-    if (res != 0)
+    if (res != STATUS_OK)
         return res;
 
     outb(ATA_PRIMARY_IO + ATA_REG_SECCOUNT, (u8)total);
@@ -109,10 +110,63 @@ static int _ata_prepare_command(u32 lba, int total, u8 command) {
 
     _ata_400ns_delay();
 
-    return 0;
+    return STATUS_OK;
 }
 
-#include <drivers/vga_text.h>
+static int _disk_identify(u32 *total_sectors) {
+    if (!total_sectors) return -STATUS_INVALID_ARG_ERROR;
+
+    // select primary master
+    outb(0x1F6, 0xA0);
+
+    _ata_400ns_delay();
+
+    // IDENTIFY doesn't use an LBA or sector count
+    outb(0x1F2, 0);
+    outb(0x1F3, 0);
+    outb(0x1F4, 0);
+    outb(0x1F5, 0);
+
+    // send IDENTIFY command
+    outb(0x1F7, ATA_CMD_IDENTIFY);
+
+    // sheck whether a device exists
+    u8 status = inb(0x1F7);
+    if (status == 0)
+        return -STATUS_IO_ERROR;
+
+    // wait for BSY to clear
+    int res = _ata_wait_not_busy();
+    if (res != STATUS_OK)
+        return res;
+
+    // check that the device is ATA, not ATAPI
+    if (inb(0x1F4) != 0 || inb(0x1F5) != 0)
+        return -STATUS_IO_ERROR;
+
+    // wait for data
+    res = _ata_wait_drq();
+    if (res != STATUS_OK)
+        return res;
+
+    u16 identify[256];
+
+    for (int i = 0; i < 256; i++) {
+        identify[i] = inw(0x1F0);
+    }
+
+    // check for 48-bit LBA support
+    if ((identify[83] & (1 << 10)) && (identify[100] || identify[101] || identify[102] || identify[103])) {
+        // reject capacities that cannot be represented on u32
+        if (identify[102] || identify[103])
+            return -STATUS_IO_ERROR;
+        *total_sectors = ((u32)identify[101] << 16) | identify[100];
+    } else {
+        *total_sectors = ((u32)identify[61] << 16) | identify[60];
+    }
+
+    return STATUS_OK;
+}
 
 // ATA
 // read from Primary Disk
@@ -121,14 +175,14 @@ static int _disk_read_sectors(u32 lba, int total, void *dst) {
         return -STATUS_INVALID_ARG_ERROR;
 
     int res = _ata_prepare_command(lba, total, ATA_CMD_READ);
-    if (res != 0)
+    if (res != STATUS_OK)
         return res;
 
     u16 *dstw = (u16*)dst;
 
     for (int i = 0; i < total; i++) {
         res = _ata_wait_drq();
-        if (res != 0)
+        if (res != STATUS_OK)
             return res;
 
         for (int j = 0; j < 256; j++)
@@ -136,7 +190,7 @@ static int _disk_read_sectors(u32 lba, int total, void *dst) {
     }
 
     res = _ata_wait_not_busy();
-    if (res != 0)
+    if (res != STATUS_OK)
         return res;
 
     return total;
@@ -149,31 +203,31 @@ int _disk_write_sectors(u32 lba, int total, const void *src) {
         return -STATUS_INVALID_ARG_ERROR;
 
     int res = _ata_prepare_command(lba, total, ATA_CMD_WRITE);
-    if (res != 0)
+    if (res != STATUS_OK)
         return res;
 
     const u16 *srcw = (const u16*)src;
 
     for (int i = 0; i < total; i++) {
         res = _ata_wait_drq();
-        if (res != 0)
+        if (res != STATUS_OK)
             return res;
 
         for (int j = 0; j < 256; j++)
             outw(ATA_PRIMARY_IO + ATA_REG_DATA, *srcw++);
     }
 
-    // Wait for the final sector to finish writing.
+    // wait for the final sector to finish writing
     res = _ata_wait_not_busy();
-    if (res != 0)
+    if (res != STATUS_OK)
         return res;
 
-    // Flush the drive's write cache.
+    // flush the drive's write cache
     outb(ATA_PRIMARY_IO + ATA_REG_COMMAND, ATA_CMD_FLUSH);
 
     _ata_400ns_delay();
 
-    return _ata_wait_not_busy() == 0 ? total : -STATUS_IO_ERROR;
+    return _ata_wait_not_busy() == STATUS_OK ? total : -STATUS_IO_ERROR;
 }
 
 void disk_mount(int id) {
@@ -181,7 +235,9 @@ void disk_mount(int id) {
     memset(&saved_disk, 0, sizeof(struct disk));
     saved_disk.type = DISK_TYPE_PHYS;
     saved_disk.sector_size = DISK_SECTOR_SIZE;
-    saved_disk.total_sectors = DISK_TOTAL_SECTORS;
+    if (_disk_identify(&saved_disk.total_sectors) != STATUS_OK) {
+        return;
+    }
     saved_disk.fs = fs_mount(&saved_disk);
     saved_disk.id = id;
 }
@@ -192,7 +248,7 @@ void disk_unmount(int id) {
 }
 
 DISK* disk_get(int id) {
-    if (id != 0) return NULL;
+    if (id != 0) return NULL; // only support primary disk for now
     return &saved_disk;
 }
 
