@@ -4,6 +4,7 @@
 #include <utils.h>
 #include <fs/file.h>
 #include <gdt.h>
+#include <tasks/tss.h>
 
 // memory
 #include <memory/kheap.h>
@@ -17,7 +18,7 @@
 #include <libk/string.h>
 
 // tests
-//#include <tests/smoke_test.h>
+#include <tests/smoke_test.h>
 
 static PAGING_4GB_CHUNK *kchunk = NULL;
 
@@ -43,7 +44,11 @@ void ASMCALL kmain(void) {
 
     // load IDT
     idt_init();
-    vga_puts("Loaded IDT.\n");
+    vga_puts("Loaded interrupt descriptor table.\n");
+
+    // init TSS
+    tss_init();
+    vga_puts("Initialized task state segment.\n");
 
     // create kernel page dir and load it
     kchunk = paging_create_4gb_chunk(PAGING_IS_WRITEABLE | PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);    // should remove PAGING_ACCESS_FROM_ALL

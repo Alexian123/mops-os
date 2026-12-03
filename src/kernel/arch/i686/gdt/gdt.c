@@ -1,5 +1,6 @@
 #include <gdt.h>
 #include <common.h>
+#include <tasks/tss.h>
 #include <utils.h>
 #include <libk/string.h>
 
@@ -11,17 +12,26 @@ struct gdt
     u8 access;
     u8 flags_hi_lo;
     u8 base_bits_24_to_31;
-} gdt_entries[NUM_GDT_SEGMENTS];
+};
 
 struct gdt_sane
 {
     u32 base;
     u32 limit;
     u8 type;
-} gdt_sane_entries[NUM_GDT_SEGMENTS] = {
-    { .base = 0x00, .limit = 0x00, .type = 0x00 },                  // null descriptor
-    { .base = 0x00, .limit = 0xFFFFFFFF, .type = 0x9A },            // kernel code descriptor
-    { .base = 0x00, .limit = 0xFFFFFFFF, .type = 0x92 }             // kernel data descriptor
+};
+
+static struct tss tss;
+
+static struct gdt gdt_entries[NUM_GDT_SEGMENTS];
+
+struct gdt_sane gdt_sane_entries[NUM_GDT_SEGMENTS] = {
+    { .base = 0x00,         .limit = 0x00,          .type = 0x00 },     // null descriptor
+    { .base = 0x00,         .limit = 0xFFFFFFFF,    .type = 0x9A },     // kernel code descriptor
+    { .base = 0x00,         .limit = 0xFFFFFFFF,    .type = 0x92 },     // kernel data descriptor
+    { .base = 0x00,         .limit = 0xFFFFFFFF,    .type = 0xF8 },     // user code descriptor
+    { .base = 0x00,         .limit = 0xFFFFFFFF,    .type = 0xF2 },     // user data descriptor
+    { .base = (u32)&tss,    .limit = sizeof(tss),   .type = 0xE9 }      // tss descriptor
 };
 
 extern void ASMCALL gdt_load(struct gdt *gdt, int size);
@@ -62,4 +72,8 @@ void gdt_init(void) {
     memset(gdt_entries, 0, sizeof(gdt_entries));
     _gdt_convert_sane_to_expected(gdt_sane_entries, gdt_entries, NUM_GDT_SEGMENTS);
     gdt_load(gdt_entries, sizeof(gdt_entries));
+}
+
+struct tss* gdt_get_tss(void) {
+    return &tss;
 }
