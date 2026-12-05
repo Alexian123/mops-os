@@ -48,6 +48,19 @@ PAGING_4GB_CHUNK* paging_create_4gb_chunk(u8 flags) {
     return chunk;
 }
 
+void paging_destroy_4gb_chunk(PAGING_4GB_CHUNK *chunk) {
+    if (!chunk) return;
+    if (chunk->dir_entry) {
+        for (int i = 0; i < PAGING_TOTAL_ENTRIES_PER_TABLE; ++i) {
+            u32 entry = chunk->dir_entry[i];
+            u32 *table = (u32*)(entry & 0xFFFFF000);
+            kfree(table);
+        }
+        kfree(chunk->dir_entry);
+    }
+    kfree(chunk);
+}
+
 u32* paging_get_directory_from_4gb_chunk(PAGING_4GB_CHUNK *chunk) {
     return chunk->dir_entry;
 }

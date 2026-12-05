@@ -14,30 +14,38 @@
 
 
 /* ---------------------------- Constants ---------------------------- */
-#define KERNEL_CODE_SELECTOR        0x08
-#define KERNEL_DATA_SELECTOR        0x10
+#define KERNEL_CODE_SELECTOR            0x08
+#define KERNEL_DATA_SELECTOR            0x10
 
-#define MAX_INTERRUPTS              512
+#define MAX_INTERRUPTS                  512
 
-#define HEAP_BLOCK_SIZE             4096
+#define HEAP_BLOCK_SIZE                 4096
 
-#define KERNEL_HEAP_SIZE_BYTES      104857600   // 100 MB
-#define KERNEL_HEAP_ADDRESS         0x01000000
-#define KERNEL_HEAP_TABLE_ADDRESS   0x00007E00
+#define KERNEL_HEAP_SIZE_BYTES          104857600   // 100 MB
+#define KERNEL_HEAP_ADDRESS             0x01000000
+#define KERNEL_HEAP_TABLE_ADDRESS       0x00007E00
 
-#define DISK_SECTOR_SIZE            512 // bytes
+#define USER_CODE_SEGMENT               0x1B
+#define USER_DATA_SEGMENT               0x23
 
-// Path format: drive_no:/text/text/...
-#define PATH_MAX_LEN                128 // bytes
-#define PATH_MAX_TOKEN_LEN          16  // bytes
-#define PATH_ROOT_DELIMITER         ':' // after drive number
-#define PATH_TOKEN_DELIMITER        '/'
+#define PROGRAM_VIRTUAL_ADDRESS         0x400000
+#define PROGRAM_VIRTUAL_STACK_START     0x3FF000
+#define PROGRAM_VIRTUAL_STACK_SIZE      1024 * 16   // 16 KB
+#define PROGRAM_VIRTUAL_STACK_END       PROGRAM_VIRTUAL_STACK_START - PROGRAM_VIRTUAL_STACK_SIZE
 
-#define MAX_FILESYSTEM_NAME_LEN     16
-#define MAX_FILESYSTEMS             16
-#define MAX_FILE_DESCRIPTORS        512
+#define DISK_SECTOR_SIZE                512         // bytes
 
-#define NUM_GDT_SEGMENTS            6 
+// Path format: drive_no:/foo/bar/baz...
+#define PATH_MAX_LEN                    128         // bytes
+#define PATH_MAX_TOKEN_LEN              16          // bytes
+#define PATH_ROOT_DELIMITER             ':'         // after drive number
+#define PATH_TOKEN_DELIMITER            '/'
+
+#define MAX_FILESYSTEM_NAME_LEN         16
+#define MAX_FILESYSTEMS                 16
+#define MAX_FILE_DESCRIPTORS            512
+
+#define NUM_GDT_SEGMENTS                6 
 /* ------------------------------------------------------------------- */
 
 
@@ -57,7 +65,7 @@ typedef size_t      szt;
 
 
 /* -------------------------- Error Macros --------------------------- */
-#define ERR(VAL)        ((void*)(VAL))
+#define ERR_PTR(VAL)    ((void*)(VAL))
 #define ERR_I(VAL)      ((int)(VAL))
 #define IS_ERR(VAL)     ((int)(VAL) < 0)
 /* ------------------------------------------------------------------- */

@@ -15,6 +15,8 @@
 typedef struct paging_4gb_chunk PAGING_4GB_CHUNK;
 
 PAGING_4GB_CHUNK* paging_create_4gb_chunk(u8 flags);
+void paging_destroy_4gb_chunk(PAGING_4GB_CHUNK *chunk);
+
 u32* paging_get_directory_from_4gb_chunk(PAGING_4GB_CHUNK *chunk);
 
 void paging_switch(u32 *dir);
