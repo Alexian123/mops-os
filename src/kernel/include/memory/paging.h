@@ -29,4 +29,8 @@ int paging_is_aligned(void *addr);
 // val[31:12] = phys addr
 int paging_set(u32 *dir, void *vaddr, u32 val);
 
+int paging_map_to(u32 *dir, void *vaddr, void *phys, void *phys_end, u8 flags);
+
+void* paging_align_address(void *addr);
+
 #endif

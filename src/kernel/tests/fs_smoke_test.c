@@ -57,7 +57,7 @@ void run_fs_smoke_test_primary_disk(void) {
     vga_puts("fopen:");
     vga_puti(fd);
     vga_putc('\n');
-    if (fd <+ 0) {
+    if (fd <= 0) {
         ++num_fails;
     }
     ++num_ops;

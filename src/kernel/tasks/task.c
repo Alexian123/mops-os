@@ -1,5 +1,4 @@
 #include <tasks/task.h>
-#include <common.h>
 #include <memory/paging.h>
 #include <memory/kheap.h>
 #include <libk/string.h>
@@ -23,8 +22,9 @@ struct registers
 
 struct task
 {
-    PAGING_4GB_CHUNK *page_dir;
+    PAGING_4GB_CHUNK *chunk;
     struct registers regs;
+    PROCESS *proc;
     struct task *next;
     struct task *prev;
 };
@@ -33,19 +33,20 @@ static struct task *crt_task = NULL;
 static struct task *task_head = NULL;   // linked list start
 static struct task *task_tail = NULL;   // linked list end
 
-static int _task_init(struct task *task) {
+static int _task_init(struct task *task, PROCESS *proc) {
     if (!task) return -STATUS_INVALID_ARG_ERROR;
     memset(task, 0, sizeof(*task));
 
     // map the entire 4GB to itself
-    task->page_dir = paging_create_4gb_chunk(PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);
-    if (task->page_dir == NULL) {
+    task->chunk = paging_create_4gb_chunk(PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);
+    if (task->chunk == NULL) {
         return -STATUS_NO_MEMORY_ERROR;
     }
 
     task->regs.ip = PROGRAM_VIRTUAL_ADDRESS;
     task->regs.ss = USER_DATA_SEGMENT;
     task->regs.esp = PROGRAM_VIRTUAL_STACK_START;
+    task->proc = proc;
     return STATUS_OK;
 }
 
@@ -69,11 +70,11 @@ static void _task_list_remove(struct task *task) {
     }
 }
 
-TASK* task_create(void) {
+TASK* task_create(PROCESS *proc) {
     TASK *task = (TASK*)kzalloc(sizeof(struct task));
     if (!task) return ERR_PTR(-STATUS_NO_MEMORY_ERROR);
 
-    int res = _task_init(task);
+    int res = _task_init(task, proc);
     if (IS_ERR(res)) {
         task_destroy(task);
         return ERR_PTR(res);
@@ -93,8 +94,8 @@ TASK* task_create(void) {
 
 void task_destroy(TASK *task) {
     if (!task) return;
-    if (task->page_dir) {
-        paging_destroy_4gb_chunk(task->page_dir);
+    if (task->chunk) {
+        paging_destroy_4gb_chunk(task->chunk);
     }
     _task_list_remove(task);
     kfree(task);
@@ -110,4 +111,9 @@ TASK* task_get_next(void) {
         return crt_task->next;
     }
     return task_head;
+}
+
+u32* task_get_page_dir(TASK *task) {
+    if (!task || !task->chunk) return NULL;
+    return paging_get_directory_from_4gb_chunk(task->chunk);
 }

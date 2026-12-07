@@ -1,12 +1,6 @@
 #ifndef __PATH_H__
 #define __PATH_H__
 
-#define PATH_MAX_LEN                128 // bytes
-#define PATH_MAX_TOKEN_LEN          16  // bytes
-#define PATH_MAX_TOKENS             (PATH_MAX_LEN / PATH_MAX_TOKEN_LEN)
-#define PATH_ROOT_DELIMITER         ':' // after drive number
-#define PATH_TOKEN_DELIMITER        '/'
-
 typedef struct path PATH;
 typedef struct path_token PATH_TOKEN;
 

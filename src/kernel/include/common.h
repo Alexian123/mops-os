@@ -33,11 +33,15 @@
 #define PROGRAM_VIRTUAL_STACK_SIZE      1024 * 16   // 16 KB
 #define PROGRAM_VIRTUAL_STACK_END       PROGRAM_VIRTUAL_STACK_START - PROGRAM_VIRTUAL_STACK_SIZE
 
+#define MAX_PROCESS_MEM_ALLOCS          2048
+#define MAX_PROCESSES                   64
+
 #define DISK_SECTOR_SIZE                512         // bytes
 
 // Path format: drive_no:/foo/bar/baz...
 #define PATH_MAX_LEN                    128         // bytes
 #define PATH_MAX_TOKEN_LEN              16          // bytes
+#define PATH_MAX_TOKENS                 (PATH_MAX_LEN / PATH_MAX_TOKEN_LEN)
 #define PATH_ROOT_DELIMITER             ':'         // after drive number
 #define PATH_TOKEN_DELIMITER            '/'
 
@@ -65,13 +69,14 @@ typedef size_t      szt;
 
 
 /* -------------------------- Error Macros --------------------------- */
-#define ERR_PTR(VAL)    ((void*)(VAL))
-#define ERR_I(VAL)      ((int)(VAL))
-#define IS_ERR(VAL)     ((int)(VAL) < 0)
+#define ERR_PTR(err)            ((void*)(intptr_t)(err))
+#define PTR_ERR(ptr)            ((int)(intptr_t)(ptr))
+#define IS_ERR(ptr)             ((uintptr_t)(ptr) >= (uintptr_t)-4095)
+#define IS_ERR_OR_NULL(ptr)     (((uintptr_t)(ptr) >= (uintptr_t)-4095) || (ptr) == 0)
 /* ------------------------------------------------------------------- */
 
 
-/* -------------------------- Return Codes --------------------------- */
+/* --------------------- Return Codes (0 - 4095) --------------------- */
 typedef enum _return_code
 {
     STATUS_OK                           = 0,
@@ -80,8 +85,9 @@ typedef enum _return_code
     STATUS_NO_MEMORY_ERROR              = 3,
     STATUS_BAD_PATH_ERROR               = 4,
     STATUS_FS_NOT_PRESENT_ERROR         = 5,
-    STATUS_UNKNOWN_ERROR                = 6,
-    STATUS_UNSUPPORTED_ERROR            = 7,
+    STATUS_UNSUPPORTED_ERROR            = 6,
+
+    STATUS_UNKNOWN_ERROR                = 4095,
 } return_code_t;
 /* ------------------------------------------------------------------- */
 
