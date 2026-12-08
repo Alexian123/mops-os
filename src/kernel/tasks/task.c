@@ -50,6 +50,7 @@ static int _task_init(struct task *task, PROCESS *proc) {
 
     task->regs.ip = PROGRAM_VIRTUAL_ADDRESS;
     task->regs.ss = USER_DATA_SEGMENT;
+    task->regs.cs = USER_CODE_SEGMENT;
     task->regs.esp = PROGRAM_VIRTUAL_STACK_START;
     task->proc = proc;
     return STATUS_OK;
@@ -88,6 +89,7 @@ TASK* task_create(PROCESS *proc) {
     if (!task_head) {
         task_head = task;
         task_tail = task;
+        crt_task = task;
     } else {
         task_tail->next = task;
         task->prev = task_tail;

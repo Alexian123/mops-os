@@ -23,6 +23,7 @@ raw: kernel bootloader programs32
 	dd if=$(BUILD_DIR)/kernel/kernel.bin >> $(RAW_IMAGE)
 	dd if=/dev/zero bs=1048576 count=16 >> $(RAW_IMAGE)
 	pugfs_formatter 512 256 2 $(RAW_IMAGE) -f
+	pugfs_importer 512 $(RAW_IMAGE) $(PROGRAMS32_BUILD_DIR)/blank/blank.bin "0:/blank.bin"
 
 kernel: always
 	$(MAKE) -C $(KERNEL_SRC_DIR)

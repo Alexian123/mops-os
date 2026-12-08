@@ -123,7 +123,7 @@ static int _process_load_for_slot(const char *filename, struct process **proc_ou
     struct process *process = NULL;
     void *stack_ptr = NULL;
 
-    if (IS_ERR_OR_NULL(_process_get(slot))) {
+    if (IS_ERR(_process_get(slot))) {
         return -STATUS_UNSUPPORTED_ERROR;
     }
 

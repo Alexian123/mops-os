@@ -1,5 +1,3 @@
-export PROGRAMS32_BUILD_DIR=$(BUILD_DIR)/programs32
-
 BLANK_SRC_DIR=$(PROGRAMS32_SRC_DIR)/blank
 
 .PHONY: all clean blank

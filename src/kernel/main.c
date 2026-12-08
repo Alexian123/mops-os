@@ -4,7 +4,11 @@
 #include <utils.h>
 #include <fs/file.h>
 #include <gdt.h>
+
+// tasks & processes
 #include <tasks/tss.h>
+#include <tasks/task.h>
+#include <tasks/process.h>
 
 // memory
 #include <memory/kheap.h>
@@ -57,10 +61,17 @@ void ASMCALL kmain(void) {
     paging_enable();
     vga_puts("Loaded kernel page directory. Paging is now active.\n");
 
-    enable_interrupts();
-    vga_puts("Interrupts are now active. Beware!\n");
+    // enable_interrupts();
+    // vga_puts("Interrupts are now active. Beware!\n");
 
     //run_fs_smoke_test_primary_disk();
+
+    PROCESS *proc = process_load("0:/blank.bin");
+    if (IS_ERR_OR_NULL(proc)) {
+        panic("Failed to load process!");
+    }
+
+    task_run_big_bang();
 
     // kmain is eternal
     for (;;);
