@@ -14,4 +14,8 @@ TASK* task_get_next(void);
 
 u32* task_get_page_dir(TASK *task);
 
+void task_run_big_bang(void);
+int task_switch(TASK *task);
+int task_resume(void);
+
 #endif

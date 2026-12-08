@@ -12,7 +12,7 @@ struct gdt
     u8 access;
     u8 flags_hi_lo;
     u8 base_bits_24_to_31;
-};
+} ATTR_PACKED;
 
 struct gdt_sane
 {

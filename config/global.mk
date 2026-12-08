@@ -32,6 +32,7 @@ export SRC_DIR=$(PROJECT_ROOT_DIR)/src
 export BOOTLOADER_SRC_DIR=$(SRC_DIR)/bootloader
 export KERNEL_SRC_DIR=$(SRC_DIR)/kernel
 export KERNEL_INCLUDE_DIR=$(KERNEL_SRC_DIR)/include
+export PROGRAMS32_SRC_DIR=$(SRC_DIR)/programs/arch/i686
 
 # For make multithreaded make
 export NUM_LOGICAL_CORES=`nproc`

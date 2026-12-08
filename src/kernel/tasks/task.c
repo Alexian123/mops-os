@@ -2,6 +2,7 @@
 #include <memory/paging.h>
 #include <memory/kheap.h>
 #include <libk/string.h>
+#include <utils.h>
 
 struct registers
 {
@@ -32,6 +33,10 @@ struct task
 static struct task *crt_task = NULL;
 static struct task *task_head = NULL;   // linked list start
 static struct task *task_tail = NULL;   // linked list end
+
+extern void ASMCALL task_restore_gp_regs(struct registers *regs);
+extern void ASMCALL task_return(struct registers *regs);
+extern void ASMCALL task_set_user_segment_regs(void);
 
 static int _task_init(struct task *task, PROCESS *proc) {
     if (!task) return -STATUS_INVALID_ARG_ERROR;
@@ -116,4 +121,25 @@ TASK* task_get_next(void) {
 u32* task_get_page_dir(TASK *task) {
     if (!task || !task->chunk) return NULL;
     return paging_get_directory_from_4gb_chunk(task->chunk);
+}
+
+void task_run_big_bang(void) {
+    if (!crt_task || !task_head)
+        panic("Big Bang: No task to run!");
+    task_switch(task_head);
+    task_return(&task_head->regs);
+}
+
+int task_switch(TASK *task) {
+    if (!task) return -STATUS_INVALID_ARG_ERROR;
+    u32 *page_dir = task_get_page_dir(task);
+    if (!page_dir) return -STATUS_UNSUPPORTED_ERROR;
+    crt_task = task;
+    paging_switch(page_dir);
+    return STATUS_OK;
+}
+
+int task_resume(void) {
+    task_set_user_segment_regs();
+    return task_switch(crt_task);  // switch page dir
 }
