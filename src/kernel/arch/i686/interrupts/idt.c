@@ -1,8 +1,9 @@
 #include <interrupts/idt.h>
-#include <common.h>
 #include <libk/string.h>
 #include <drivers/vga_text.h>
 #include <port_io.h>
+#include <utils.h>
+#include <tasks/task.h>
 
 struct idt_entry
 {
@@ -25,6 +26,11 @@ static struct idt_desc idt_descriptor;
 extern void ASMCALL idt_load(struct idt_desc *idt_desc);
 extern void ASMCALL int21h(void);
 extern void ASMCALL no_int(void);
+extern void ASMCALL int80h(void);
+
+static int _int80h_handle_command(int cmd, struct interrupt_frame *fp) {
+    return 0;
+}
 
 void ASMCALL no_int_handler(void) {
     outb(0x20, 0x20);
@@ -33,6 +39,14 @@ void ASMCALL no_int_handler(void) {
 void ASMCALL int21h_handler(void) {
     vga_puts("Key pressed!");
     outb(0x20, 0x20);
+}
+
+int ASMCALL int80h_handler(int cmd, struct interrupt_frame *fp) {
+    kernel_resume();
+    task_current_save_state(fp);
+    int res = _int80h_handle_command(cmd, fp);
+    task_resume();
+    return res; 
 }
 
 void idt_zero(void) {

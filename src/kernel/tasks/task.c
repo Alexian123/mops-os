@@ -4,6 +4,7 @@
 #include <libk/string.h>
 #include <utils.h>
 #include <common.h>
+#include <interrupts/idt.h>
 
 struct registers
 {
@@ -77,6 +78,22 @@ static void _task_list_remove(struct task *task) {
     }
 }
 
+static void _task_save_state(struct task *task, struct interrupt_frame *fp) {
+    if (!task || !fp) return;
+    task->regs.ip = fp->ip;
+    task->regs.cs = fp->cs;
+    task->regs.flags = fp->flags;
+    task->regs.esp = fp->esp;
+    task->regs.ss = fp->ss;
+    task->regs.eax = fp->eax;
+    task->regs.ebp = fp->ebp;
+    task->regs.ebx = fp->ebx;
+    task->regs.ecx = fp->ecx;
+    task->regs.edi = fp->edi;
+    task->regs.edx = fp->edx;
+    task->regs.esi = fp->esi;
+}
+
 TASK* task_create(PROCESS *proc) {
     TASK *task = (TASK*)kzalloc(sizeof(struct task));
     if (!task) return ERR_PTR(-STATUS_NO_MEMORY_ERROR);
@@ -144,4 +161,11 @@ int task_switch(TASK *task) {
 int task_resume(void) {
     task_set_user_segment_regs();
     return task_switch(crt_task);  // switch page dir
+}
+
+void task_current_save_state(struct interrupt_frame *fp) {
+    if (!crt_task) {
+        panic("No current task available to save the state!");
+    }
+    _task_save_state(crt_task, fp);
 }

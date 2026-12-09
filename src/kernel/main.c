@@ -26,6 +26,13 @@
 
 static PAGING_4GB_DIR *kernel_page_dir = NULL;
 
+extern void ASMCALL set_kernel_segment_regs(void);
+
+void kernel_resume(void) {
+    set_kernel_segment_regs();
+    paging_switch(kernel_page_dir);
+}
+
 void ASMCALL kmain(void) {
     vga_clearscr();
     vga_puts("Welcome to MOPS-OS!\n");

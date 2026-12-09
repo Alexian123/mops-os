@@ -9,6 +9,8 @@ extern void ASMCALL hang(void);
 
 void panic(const char *msg);
 
+void kernel_resume(void);
+
 void print_hexb(u8 val);
 void print_hexw(u16 val);
 void print_hexdw(u32 val);
