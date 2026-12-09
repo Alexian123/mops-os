@@ -24,7 +24,7 @@
 // tests
 #include <tests/smoke_test.h>
 
-static PAGING_4GB_CHUNK *kchunk = NULL;
+static PAGING_4GB_DIR *kernel_page_dir = NULL;
 
 void ASMCALL kmain(void) {
     vga_clearscr();
@@ -55,8 +55,7 @@ void ASMCALL kmain(void) {
     vga_puts("Initialized task state segment.\n");
 
     // create kernel page dir and load it
-    kchunk = paging_create_4gb_chunk(PAGING_IS_WRITEABLE | PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);    // should remove PAGING_ACCESS_FROM_ALL
-    u32 *kernel_page_dir = paging_get_directory_from_4gb_chunk(kchunk);
+    kernel_page_dir = paging_create_4gb_dir(PAGING_IS_WRITEABLE | PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);    // should remove PAGING_ACCESS_FROM_ALL
     paging_switch(kernel_page_dir);
     paging_enable();
     vga_puts("Loaded kernel page directory. Paging is now active.\n");

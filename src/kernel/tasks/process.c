@@ -53,7 +53,7 @@ static int _process_map_bin(struct process *proc) {
     if (!proc || !proc->main || !proc->ptr) 
         return -STATUS_INVALID_ARG_ERROR;
 
-    u32* page_dir = task_get_page_dir(proc->main);
+    PAGING_4GB_DIR* page_dir = task_get_page_dir(proc->main);
     if (!page_dir) {
         return -STATUS_NO_MEMORY_ERROR;
     }

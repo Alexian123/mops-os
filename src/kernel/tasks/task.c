@@ -3,6 +3,7 @@
 #include <memory/kheap.h>
 #include <libk/string.h>
 #include <utils.h>
+#include <common.h>
 
 struct registers
 {
@@ -23,7 +24,7 @@ struct registers
 
 struct task
 {
-    PAGING_4GB_CHUNK *chunk;
+    PAGING_4GB_DIR *page_dir;
     struct registers regs;
     PROCESS *proc;
     struct task *next;
@@ -43,8 +44,8 @@ static int _task_init(struct task *task, PROCESS *proc) {
     memset(task, 0, sizeof(*task));
 
     // map the entire 4GB to itself
-    task->chunk = paging_create_4gb_chunk(PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);
-    if (task->chunk == NULL) {
+    task->page_dir = paging_create_4gb_dir(PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);
+    if (task->page_dir == NULL) {
         return -STATUS_NO_MEMORY_ERROR;
     }
 
@@ -101,8 +102,8 @@ TASK* task_create(PROCESS *proc) {
 
 void task_destroy(TASK *task) {
     if (!task) return;
-    if (task->chunk) {
-        paging_destroy_4gb_chunk(task->chunk);
+    if (task->page_dir) {
+        paging_destroy_4gb_dir(task->page_dir);
     }
     _task_list_remove(task);
     kfree(task);
@@ -120,9 +121,9 @@ TASK* task_get_next(void) {
     return task_head;
 }
 
-u32* task_get_page_dir(TASK *task) {
-    if (!task || !task->chunk) return NULL;
-    return paging_get_directory_from_4gb_chunk(task->chunk);
+PAGING_4GB_DIR* task_get_page_dir(TASK *task) {
+    if (!task) return NULL;
+    return task->page_dir;
 }
 
 void task_run_big_bang(void) {
@@ -134,10 +135,9 @@ void task_run_big_bang(void) {
 
 int task_switch(TASK *task) {
     if (!task) return -STATUS_INVALID_ARG_ERROR;
-    u32 *page_dir = task_get_page_dir(task);
-    if (!page_dir) return -STATUS_UNSUPPORTED_ERROR;
+    if (!task->page_dir) return -STATUS_UNSUPPORTED_ERROR;
     crt_task = task;
-    paging_switch(page_dir);
+    paging_switch(task->page_dir);
     return STATUS_OK;
 }
 

@@ -2,9 +2,9 @@
 #include <memory/kheap.h>
 #include <utils.h>
 
-struct paging_4gb_chunk
+struct paging_4gb_directory
 {
-    u32 *dir_entry;
+    u32 *entries;
 };
 
 static u32 *current_dir = NULL;
@@ -25,16 +25,32 @@ static int _paging_get_indices(void *vaddr, u32 *out_dir_idx, u32 *out_table_idx
     return 0;
 }
 
-static int _paging_map_page(u32 *dir, void *vaddr, void *phys, u8 flags) {
-    if (!paging_is_aligned(vaddr) || !paging_is_aligned(phys))
-        return -STATUS_INVALID_ARG_ERROR;
-    return paging_set(dir, vaddr, (u32)phys | flags);
+// val[31:12] = phys addr
+static int _paging_set(u32 *entries, void *vaddr, u32 val) {
+    if (!entries || !vaddr) return -STATUS_INVALID_ARG_ERROR;
+    if (!paging_is_aligned(vaddr)) return -STATUS_INVALID_ARG_ERROR;
+    
+    u32 dir_idx = 0, table_idx = 0;
+    int res = _paging_get_indices(vaddr, &dir_idx, &table_idx);
+    if (res < 0) return res;
+
+    u32 entry = entries[dir_idx];
+    u32 *table = (u32*)(entry & 0xFFFFF000);
+    table[table_idx] = val;
+
+    return STATUS_OK;
 }
 
-static int _paging_map_range(u32 *dir, void *start_vaddr, void *start_phys, u32 total_pages, u8 flags) {
+static int _paging_map_page(u32 *entries, void *vaddr, void *phys, u8 flags) {
+    if (!paging_is_aligned(vaddr) || !paging_is_aligned(phys))
+        return -STATUS_INVALID_ARG_ERROR;
+    return _paging_set(entries, vaddr, (u32)phys | flags);
+}
+
+static int _paging_map_range(u32 *entries, void *start_vaddr, void *start_phys, u32 total_pages, u8 flags) {
     int res = STATUS_OK;
     for (u32 i = 0; i < total_pages; ++i) {
-        res = _paging_map_page(dir, start_vaddr, start_phys, flags);
+        res = _paging_map_page(entries, start_vaddr, start_phys, flags);
         if (res != STATUS_OK)
             break;
         start_vaddr += PAGING_PAGE_SIZE;
@@ -43,9 +59,9 @@ static int _paging_map_range(u32 *dir, void *start_vaddr, void *start_phys, u32 
     return res;
 }
 
-PAGING_4GB_CHUNK* paging_create_4gb_chunk(u8 flags) {
-    u32 *dir = kzalloc(sizeof(u32) * PAGING_TOTAL_ENTRIES_PER_TABLE);
-    if (!dir) panic("Failed to allocate memory for page directory");
+PAGING_4GB_DIR* paging_create_4gb_dir(u8 flags) {
+    u32 *entries = kzalloc(sizeof(u32) * PAGING_TOTAL_ENTRIES_PER_TABLE);
+    if (!entries) panic("Failed to allocate memory for page directory");
 
     int offset = 0;
     for (int i = 0; i < PAGING_TOTAL_ENTRIES_PER_TABLE; ++i) {
@@ -56,38 +72,33 @@ PAGING_4GB_CHUNK* paging_create_4gb_chunk(u8 flags) {
             entry[j] = (offset + (j * PAGING_PAGE_SIZE)) | flags;
         }
         offset += (PAGING_TOTAL_ENTRIES_PER_TABLE * PAGING_PAGE_SIZE);
-        dir[i] = (u32)entry | flags | PAGING_IS_WRITEABLE;
+        entries[i] = (u32)entry | flags | PAGING_IS_WRITEABLE;
     }
     
-    PAGING_4GB_CHUNK *chunk = kzalloc(sizeof(struct paging_4gb_chunk));
-    if (!chunk) panic("Failed to allocate memory for 4GB chunk");
+    PAGING_4GB_DIR *dir = kzalloc(sizeof(struct paging_4gb_directory));
+    if (!dir) panic("Failed to allocate memory for 4GB page directory");
 
-    chunk->dir_entry = dir;
-    return chunk;
+    dir->entries = entries;
+    return dir;
 }
 
-void paging_destroy_4gb_chunk(PAGING_4GB_CHUNK *chunk) {
-    if (!chunk) return;
-    if (chunk->dir_entry) {
+void paging_destroy_4gb_dir(PAGING_4GB_DIR *dir) {
+    if (!dir) return;
+    if (dir->entries) {
         for (int i = 0; i < PAGING_TOTAL_ENTRIES_PER_TABLE; ++i) {
-            u32 entry = chunk->dir_entry[i];
+            u32 entry = dir->entries[i];
             u32 *table = (u32*)(entry & 0xFFFFF000);
             kfree(table);
         }
-        kfree(chunk->dir_entry);
+        kfree(dir->entries);
     }
-    kfree(chunk);
+    kfree(dir);
 }
 
-u32* paging_get_directory_from_4gb_chunk(PAGING_4GB_CHUNK *chunk) {
-    if (!chunk) return NULL;
-    return chunk->dir_entry;
-}
-
-void paging_switch(u32 *dir) {
+void paging_switch(PAGING_4GB_DIR *dir) {
     if (!dir) return;
-    paging_load_directory(dir);
-    current_dir = dir;
+    paging_load_directory(dir->entries);
+    current_dir = dir->entries;
 }
 
 int paging_is_aligned(void *addr) {
@@ -95,22 +106,7 @@ int paging_is_aligned(void *addr) {
     return ((u32)addr % PAGING_PAGE_SIZE) == 0;
 }
 
-int paging_set(u32 *dir, void *vaddr, u32 val) {
-    if (!dir || !vaddr) return -STATUS_INVALID_ARG_ERROR;
-    if (!paging_is_aligned(vaddr)) return -STATUS_INVALID_ARG_ERROR;
-    
-    u32 dir_idx = 0, table_idx = 0;
-    int res = _paging_get_indices(vaddr, &dir_idx, &table_idx);
-    if (res < 0) return res;
-
-    u32 entry = dir[dir_idx];
-    u32 *table = (u32*)(entry & 0xFFFFF000);
-    table[table_idx] = val;
-
-    return STATUS_OK;
-}
-
-int paging_map_to(u32 *dir, void *vaddr, void *phys, void *phys_end, u8 flags) {
+int paging_map_to(PAGING_4GB_DIR *dir, void *vaddr, void *phys, void *phys_end, u8 flags) {
     if (!dir || !vaddr || !paging_is_aligned(vaddr)) 
         return -STATUS_INVALID_ARG_ERROR;
     if (!paging_is_aligned(phys) || !paging_is_aligned(phys_end))
@@ -121,7 +117,7 @@ int paging_map_to(u32 *dir, void *vaddr, void *phys, void *phys_end, u8 flags) {
     u32 total_bytes = phys_end - phys;
     u32 total_pages = total_bytes / PAGING_PAGE_SIZE;
 
-    return _paging_map_range(dir, vaddr, phys, total_pages, flags);
+    return _paging_map_range(dir->entries, vaddr, phys, total_pages, flags);
 }
 
 void* paging_align_address(void *addr) {
