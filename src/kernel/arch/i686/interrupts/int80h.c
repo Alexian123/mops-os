@@ -40,5 +40,5 @@ static void _int80h_register_command(int cmd_id, int80h_command_func command) {
 }
 
 static int _int80h_cmd0_sum(struct interrupt_frame *fp) {
-    return 0;
+    return 0xCAFEBABE;
 }

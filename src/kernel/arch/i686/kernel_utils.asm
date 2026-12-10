@@ -24,7 +24,7 @@ kernel_hang:
 ; extern void ASMCALL set_kernel_segment_regs(void)
 global set_kernel_segment_regs
 set_kernel_segment_regs:
-    mov ax, 0xA
+    mov ax, 0x10
     mov ds, ax
     mov es, ax
     mov fs, ax
