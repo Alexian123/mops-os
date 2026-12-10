@@ -14,11 +14,11 @@ static int80h_command_func int80h_commands[MAX_INT80H_COMMANDS];
 static void _int80h_register_command(int cmd_id, int80h_command_func command);
 
 // int80h commands
-static int _int80h_cmd0_sum(struct interrupt_frame *fp);
+static int _int80h_cmd0_test(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
-    _int80h_register_command(CMD0_SUM, _int80h_cmd0_sum);
+    _int80h_register_command(CMD0_TEST, _int80h_cmd0_test);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -39,6 +39,6 @@ static void _int80h_register_command(int cmd_id, int80h_command_func command) {
     int80h_commands[cmd_id] = command; 
 }
 
-static int _int80h_cmd0_sum(struct interrupt_frame *fp) {
+static int _int80h_cmd0_test(struct interrupt_frame *fp) {
     return 0xCAFEBABE;
 }

@@ -24,41 +24,7 @@ static int _paging_get_indices(void *vaddr, u32 *out_dir_idx, u32 *out_table_idx
         *out_table_idx = ((u32)vaddr % (PAGING_TOTAL_ENTRIES_PER_TABLE * PAGING_PAGE_SIZE) / PAGING_PAGE_SIZE);
     }
 
-    return 0;
-}
-
-// val[31:12] = phys addr
-static int _paging_set(u32 *entries, void *vaddr, u32 val) {
-    if (!entries || !vaddr) return -STATUS_INVALID_ARG_ERROR;
-    if (!paging_is_aligned(vaddr)) return -STATUS_INVALID_ARG_ERROR;
-    
-    u32 dir_idx = 0, table_idx = 0;
-    int res = _paging_get_indices(vaddr, &dir_idx, &table_idx);
-    if (res < 0) return res;
-
-    u32 entry = entries[dir_idx];
-    u32 *table = (u32*)(entry & 0xFFFFF000);
-    table[table_idx] = val;
-
     return STATUS_OK;
-}
-
-static int _paging_map_page(u32 *entries, void *vaddr, void *phys, u8 flags) {
-    if (!paging_is_aligned(vaddr) || !paging_is_aligned(phys))
-        return -STATUS_INVALID_ARG_ERROR;
-    return _paging_set(entries, vaddr, (u32)phys | flags);
-}
-
-static int _paging_map_range(u32 *entries, void *start_vaddr, void *start_phys, u32 total_pages, u8 flags) {
-    int res = STATUS_OK;
-    for (u32 i = 0; i < total_pages; ++i) {
-        res = _paging_map_page(entries, start_vaddr, start_phys, flags);
-        if (res != STATUS_OK)
-            break;
-        start_vaddr += PAGING_PAGE_SIZE;
-        start_phys += PAGING_PAGE_SIZE;
-    }
-    return res;
 }
 
 PAGING_4GB_DIR* paging_create_4gb_dir(u8 flags) {
@@ -108,6 +74,53 @@ int paging_is_aligned(void *addr) {
     return ((u32)addr % PAGING_PAGE_SIZE) == 0;
 }
 
+u32 paging_get(PAGING_4GB_DIR *dir, void *vaddr) {
+    if (!dir || !vaddr) return 0;
+    u32 dir_index = 0;
+    u32 table_index = 0;
+    int res = _paging_get_indices(vaddr, &dir_index, &table_index);
+    if (res != STATUS_OK) return 0;
+    u32 entry = dir->entries[dir_index];
+    u32 *table = (u32*)(entry & 0xFFFFF000);
+    return table[table_index];
+}
+
+int paging_set(PAGING_4GB_DIR *dir, void *vaddr, u32 val) {
+    if (!dir || !vaddr) return -STATUS_INVALID_ARG_ERROR;
+    if (!paging_is_aligned(vaddr)) return -STATUS_INVALID_ARG_ERROR;
+    
+    u32 dir_idx = 0, table_idx = 0;
+    int res = _paging_get_indices(vaddr, &dir_idx, &table_idx);
+    if (res != STATUS_OK) return res;
+
+    u32 entry = dir->entries[dir_idx];
+    u32 *table = (u32*)(entry & 0xFFFFF000);
+    table[table_idx] = val;
+
+    return STATUS_OK;
+}
+
+int paging_map_page(PAGING_4GB_DIR *dir, void *vaddr, void *phys, u8 flags) {
+    if (!dir || !vaddr || !phys || !paging_is_aligned(vaddr) || !paging_is_aligned(phys))
+        return -STATUS_INVALID_ARG_ERROR;
+    return paging_set(dir, vaddr, (u32)phys | flags);
+}
+
+int paging_map_range(PAGING_4GB_DIR *dir, void *start_vaddr, void *start_phys, u32 total_pages, u8 flags) {
+    if (!dir || !start_vaddr || !start_phys || total_pages < 1) 
+        return -STATUS_INVALID_ARG_ERROR;
+
+    int res = STATUS_OK;
+    for (u32 i = 0; i < total_pages; ++i) {
+        res = paging_map_page(dir, start_vaddr, start_phys, flags);
+        if (res != STATUS_OK)
+            break;
+        start_vaddr += PAGING_PAGE_SIZE;
+        start_phys += PAGING_PAGE_SIZE;
+    }
+    return res;
+}
+
 int paging_map_to(PAGING_4GB_DIR *dir, void *vaddr, void *phys, void *phys_end, u8 flags) {
     if (!dir || !vaddr || !paging_is_aligned(vaddr)) 
         return -STATUS_INVALID_ARG_ERROR;
@@ -119,7 +132,7 @@ int paging_map_to(PAGING_4GB_DIR *dir, void *vaddr, void *phys, void *phys_end, 
     u32 total_bytes = phys_end - phys;
     u32 total_pages = total_bytes / PAGING_PAGE_SIZE;
 
-    return _paging_map_range(dir->entries, vaddr, phys, total_pages, flags);
+    return paging_map_range(dir, vaddr, phys, total_pages, flags);
 }
 
 void* paging_align_address(void *addr) {

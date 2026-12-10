@@ -5,7 +5,7 @@ struct interrupt_frame;
 
 enum int80h_command_id
 {
-    CMD0_SUM       = 0
+    CMD0_TEST       = 0
 };
 
 void int80h_init(void);

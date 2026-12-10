@@ -174,3 +174,40 @@ void task_current_save_state(struct interrupt_frame *fp) {
     }
     _task_save_state(crt_task, fp);
 }
+
+int task_copy_str_to_kernel(struct task *task, void *task_src, void *kernel_dst, int max) {
+    if (max <= 0 || max >= PAGING_PAGE_SIZE)
+        return -STATUS_INVALID_ARG_ERROR;
+
+    char *buf = kzalloc(max);
+    if (!buf) return -STATUS_NO_MEMORY_ERROR;
+
+    int res = STATUS_OK;
+    u32 old_entry = paging_get(task->page_dir, buf);
+    if (old_entry == 0) {
+        res = -STATUS_IO_ERROR;
+        goto out;
+    }
+
+    res = paging_map_page(task->page_dir, buf, buf, PAGING_IS_WRITEABLE | PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);
+    if (res != STATUS_OK) {
+        res = -STATUS_IO_ERROR;
+        goto out;
+    }
+
+    paging_switch(task->page_dir);
+    strncpy(buf, task_src, max);
+    kernel_resume();
+
+    res = paging_set(task->page_dir, buf, old_entry);
+    if (res != STATUS_OK) {
+        res = -STATUS_IO_ERROR;
+        goto out;
+    }
+
+    strncpy(kernel_dst, buf, max);
+
+out:
+    kfree(buf);
+    return res;
+} 
