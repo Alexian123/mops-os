@@ -4,10 +4,10 @@
 #include <types.h>
 
 /* -------------------------- Error Macros --------------------------- */
-#define ERR_PTR(err)            ((void*)(intptr_t)(err))
-#define PTR_ERR(ptr)            ((int)(intptr_t)(ptr))
-#define IS_ERR(ptr)             ((uintptr_t)(ptr) >= (uintptr_t)-4095)
-#define IS_ERR_OR_NULL(ptr)     (((uintptr_t)(ptr) >= (uintptr_t)-4095) || (ptr) == 0)
+#define ERR_PTR(err)            ((void*)(iptr)(err))
+#define PTR_ERR(ptr)            ((int)(iptr)(ptr))
+#define IS_ERR(ptr)             ((uptr)(ptr) >= (uptr)-4095)
+#define IS_ERR_OR_NULL(ptr)     (((uptr)(ptr) >= (uptr)-4095) || (ptr) == 0)
 /* ------------------------------------------------------------------- */
 
 

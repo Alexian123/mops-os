@@ -6,7 +6,7 @@
 - **config.h** works as a centralized configuration file.
 - **status.h** contains error codes and macros.
 - **types.h** contains common type aliases.
-- **arch/i686/common.h** contains architecture specific configuration and macros
+- **arch/i686/common.h** contains architecture specific configurations and macros
 
 **Table 1 - Comonly used type aliases**
 | Type     | Alias |

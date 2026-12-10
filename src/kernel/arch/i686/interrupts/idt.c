@@ -3,8 +3,10 @@
 #include <arch/i686/port_io.h>
 #include <arch/i686/kernel_utils.h>
 #include <arch/i686/tasks/task.h>
+#include <arch/i686/interrupts/int80h.h>
 
 #include <config.h>
+#include <status.h>
 
 #include <libk/string.h>
 
@@ -31,10 +33,6 @@ extern void ASMCALL int21h(void);
 extern void ASMCALL no_int(void);
 extern void ASMCALL int80h(void);
 
-static int _int80h_handle_command(int cmd, struct interrupt_frame *fp) {
-    return 0;
-}
-
 void ASMCALL no_int_handler(void) {
     outb(0x20, 0x20);
 }
@@ -47,7 +45,7 @@ void ASMCALL int21h_handler(void) {
 int ASMCALL int80h_handler(int cmd, struct interrupt_frame *fp) {
     kernel_resume();
     task_current_save_state(fp);
-    int res = _int80h_handle_command(cmd, fp);
+    int res = int80h_handle_command(cmd, fp);
     task_resume();
     return res; 
 }
@@ -68,9 +66,13 @@ void idt_init(void) {
 
     idt_set(0, idt_zero);
     idt_set(0x21, int21h);
+    idt_set(0x80, int80h);
 
     // lidt
     idt_load(&idt_descriptor);
+
+    // register int80h commands
+    int80h_init();
 }
 
 void idt_set(int interrupt, void *addr) {

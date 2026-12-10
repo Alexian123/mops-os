@@ -19,6 +19,9 @@ typedef uint32_t    u32;
 typedef uint64_t    u64;
 
 typedef size_t      szt;
+
+typedef intptr_t    iptr;
+typedef uintptr_t   uptr;
 /* ------------------------------------------------------------------- */
 
 #endif
