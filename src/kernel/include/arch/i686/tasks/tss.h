@@ -1,7 +1,8 @@
 #ifndef __TSS_H__
 #define __TSS_H__
 
-#include <common.h>
+#include <arch/i686/common.h>
+#include <types.h>
 
 struct tss
 {

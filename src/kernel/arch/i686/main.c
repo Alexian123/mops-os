@@ -1,22 +1,19 @@
-#include <common.h>
-#include <interrupts/idt.h>
-#include <port_io.h>
-#include <utils.h>
+// arch specific headers
+#include <arch/i686/common.h>
+#include <arch/i686/kernel_utils.h>
+#include <arch/i686/gdt.h>
+#include <arch/i686/paging.h>
+#include <arch/i686/drivers/vga_text.h>
+#include <arch/i686/drivers/disk.h>
+#include <arch/i686/interrupts/idt.h>
+#include <arch/i686/tasks/tss.h>
+#include <arch/i686/tasks/task.h>
+
+// internal kernel headers 
 #include <fs/file.h>
-#include <gdt.h>
-
-// tasks & processes
-#include <tasks/tss.h>
-#include <tasks/task.h>
-#include <tasks/process.h>
-
-// memory
+#include <process/process.h>
 #include <memory/kheap.h>
-#include <memory/paging.h>
-
-// drivers
-#include <drivers/vga_text.h>
-#include <drivers/disk.h>
+#include <status.h>
 
 // libk
 #include <libk/string.h>
@@ -27,6 +24,13 @@
 static PAGING_4GB_DIR *kernel_page_dir = NULL;
 
 extern void ASMCALL set_kernel_segment_regs(void);
+
+void kernel_panic(const char *msg) {
+    //vga_clearscr();
+    vga_puts("KERNEL PANIC!\n");
+    vga_puts(msg);
+    kernel_hang();
+}
 
 void kernel_resume(void) {
     set_kernel_segment_regs();
@@ -67,14 +71,14 @@ void ASMCALL kmain(void) {
     paging_enable();
     vga_puts("Loaded kernel page directory. Paging is now active.\n");
 
-    // enable_interrupts();
+    // kernel_enable_interrupts();
     // vga_puts("Interrupts are now active. Beware!\n");
 
-    //run_fs_smoke_test_primary_disk();
+    // run_fs_smoke_test_primary_disk();
 
     PROCESS *proc = process_load("0:/blank.bin");
     if (IS_ERR_OR_NULL(proc)) {
-        panic("Failed to load process!");
+        kernel_panic("Failed to load process!");
     }
 
     task_run_big_bang();

@@ -1,20 +1,19 @@
 #ifndef __TASK_H__
 #define __TASK_H__
 
-#include <tasks/process.h>
-#include <memory/paging.h>
-
+struct process;
 struct interrupt_frame;
+struct paging_4gb_directory;
 
 typedef struct task TASK;
 
-TASK* task_create(PROCESS *proc);
+TASK* task_create(struct process *proc);
 void task_destroy(TASK *task);
 
 TASK* task_get_current(void);
 TASK* task_get_next(void);
 
-PAGING_4GB_DIR* task_get_page_dir(TASK *task);
+struct paging_4gb_directory* task_get_page_dir(TASK *task);
 
 void task_run_big_bang(void);
 int task_switch(TASK *task);

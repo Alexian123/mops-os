@@ -1,5 +1,8 @@
+#include <arch/i686/drivers/vga_text.h>
+
 #include <fs/file.h>
-#include <drivers/vga_text.h>
+#include <status.h>
+
 #include <libk/string.h>
 
 void run_fs_smoke_test_primary_disk(void) {

@@ -1,5 +1,6 @@
-#include <tasks/tss.h>
-#include <gdt.h>
+#include <arch/i686/tasks/tss.h>
+#include <arch/i686/gdt.h>
+
 #include <libk/string.h>
 
 extern void ASMCALL tss_load(int tss_segment);

@@ -1,9 +1,13 @@
-#include <tasks/process.h>
-#include <tasks/task.h>
-#include <common.h>
+#include <process/process.h>
+
+#include <arch/i686/tasks/task.h>
+#include <arch/i686/paging.h>
+
 #include <memory/kheap.h>
-#include <memory/paging.h>
 #include <fs/file.h>
+#include <types.h>
+#include <status.h>
+
 #include <libk/string.h>
 
 struct process

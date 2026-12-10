@@ -1,6 +1,8 @@
-#include <memory/paging.h>
+#include <arch/i686/paging.h>
+#include <arch/i686/kernel_utils.h>
+
 #include <memory/kheap.h>
-#include <utils.h>
+#include <status.h>
 
 struct paging_4gb_directory
 {
@@ -61,12 +63,12 @@ static int _paging_map_range(u32 *entries, void *start_vaddr, void *start_phys, 
 
 PAGING_4GB_DIR* paging_create_4gb_dir(u8 flags) {
     u32 *entries = kzalloc(sizeof(u32) * PAGING_TOTAL_ENTRIES_PER_TABLE);
-    if (!entries) panic("Failed to allocate memory for page directory");
+    if (!entries) kernel_panic("Failed to allocate memory for page directory");
 
     int offset = 0;
     for (int i = 0; i < PAGING_TOTAL_ENTRIES_PER_TABLE; ++i) {
         u32 *entry = kzalloc(sizeof(u32) * PAGING_TOTAL_ENTRIES_PER_TABLE);
-        if (!entry) panic("Failed to allocate memory for page table");
+        if (!entry) kernel_panic("Failed to allocate memory for page table");
 
         for (int j = 0; j < PAGING_TOTAL_ENTRIES_PER_TABLE; ++j) {
             entry[j] = (offset + (j * PAGING_PAGE_SIZE)) | flags;
@@ -76,7 +78,7 @@ PAGING_4GB_DIR* paging_create_4gb_dir(u8 flags) {
     }
     
     PAGING_4GB_DIR *dir = kzalloc(sizeof(struct paging_4gb_directory));
-    if (!dir) panic("Failed to allocate memory for 4GB page directory");
+    if (!dir) kernel_panic("Failed to allocate memory for 4GB page directory");
 
     dir->entries = entries;
     return dir;

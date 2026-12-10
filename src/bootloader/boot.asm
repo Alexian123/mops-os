@@ -102,7 +102,7 @@ message:    db 'Loading kernel...', 0Dh, 0Ah, 0
 [BITS 32]
 pmode_start:
     mov eax, 1                          ; starting sector LBA (bootloader=0)
-    mov ecx, [PugFSReservedSectors]     ; total sectors to read
+    mov ecx, [PugFSReservedSectors]     ; total sectors to read (max 256 because of current ata impl)
     mov edi, 0x0100000                  ; target buffer (1MB)
     call ata_lba_read
     jmp CODE_SEG:0x0100000

@@ -1,5 +1,8 @@
-#include <drivers/disk.h>
-#include <port_io.h>
+#include <arch/i686/drivers/disk.h>
+#include <arch/i686/port_io.h>
+
+#include <status.h>
+
 #include <libk/string.h>
 
 #define DISK_TYPE_PHYS  0

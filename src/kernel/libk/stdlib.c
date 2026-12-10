@@ -1,6 +1,8 @@
 #include <libk/stdlib.h>
+
+#include <status.h>
+
 #include <libk/ctype.h>
-#include <common.h>
 
 int itoa(char *dest, int num) {
     if (!dest) return -STATUS_INVALID_ARG_ERROR;

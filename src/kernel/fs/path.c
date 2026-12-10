@@ -1,5 +1,7 @@
 #include <fs/path.h>
 #include <memory/kheap.h>
+#include <config.h>
+
 #include <libk/string.h>
 #include <libk/ctype.h>
 

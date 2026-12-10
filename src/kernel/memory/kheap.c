@@ -1,6 +1,10 @@
 #include <memory/kheap.h>
+
+#include <arch/i686/kernel_utils.h>
+
 #include <memory/heap.h>
-#include <utils.h>
+#include <config.h>
+
 #include <libk/string.h>
 
 static struct heap kernel_heap;
@@ -14,7 +18,7 @@ void kheap_init(void) {
     int res = heap_create(&kernel_heap, (void*)KERNEL_HEAP_ADDRESS, end, &kernel_heap_table);
     
     if (res < 0) {  // error
-        panic("Failed to create kernel heap");
+        kernel_panic("Failed to create kernel heap");
     }
 }
 

@@ -1,7 +1,7 @@
 #ifndef __DISK_H__
 #define __DISK_H__
 
-#include <common.h>
+#include <types.h>
 #include <fs/file.h>
 
 typedef struct disk DISK;

@@ -1,4 +1,7 @@
 #include <memory/heap.h>
+#include <config.h>
+#include <status.h>
+
 #include <libk/string.h>
 
 #define HEAP_BLOCK_TABLE_ENTRY_TAKEN    0x01

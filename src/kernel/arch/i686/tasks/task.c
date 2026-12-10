@@ -1,10 +1,15 @@
-#include <tasks/task.h>
-#include <memory/paging.h>
+#include <arch/i686/tasks/task.h>
+#include <arch/i686/paging.h>
+#include <arch/i686/kernel_utils.h>
+#include <arch/i686/common.h>
+#include <arch/i686/interrupts/idt.h>
+
 #include <memory/kheap.h>
+#include <process/process.h>
+#include <status.h>
+#include <config.h>
+
 #include <libk/string.h>
-#include <utils.h>
-#include <common.h>
-#include <interrupts/idt.h>
 
 struct registers
 {
@@ -145,7 +150,7 @@ PAGING_4GB_DIR* task_get_page_dir(TASK *task) {
 
 void task_run_big_bang(void) {
     if (!crt_task || !task_head)
-        panic("Big Bang: No task to run!");
+        kernel_panic("Big Bang: No task to run!");
     task_switch(task_head);
     task_return(&task_head->regs);
 }
@@ -165,7 +170,7 @@ int task_resume(void) {
 
 void task_current_save_state(struct interrupt_frame *fp) {
     if (!crt_task) {
-        panic("No current task available to save the state!");
+        kernel_panic("No current task available to save the state!");
     }
     _task_save_state(crt_task, fp);
 }

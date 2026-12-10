@@ -3,7 +3,10 @@
 ## Documentation
 
 ### General
-The header file **common.h** works as a centralized configuration file and contains type aliases, error codes and macro definitions.
+- **config.h** works as a centralized configuration file.
+- **status.h** contains error codes and macros.
+- **types.h** contains common type aliases.
+- **arch/i686/common.h** contains architecture specific configuration and macros
 
 **Table 1 - Comonly used type aliases**
 | Type     | Alias |

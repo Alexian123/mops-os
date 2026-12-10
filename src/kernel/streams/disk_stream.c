@@ -1,7 +1,11 @@
 #include <streams/disk_stream.h>
+
+#include <arch/i686/drivers/disk.h>
+
 #include <memory/kheap.h>
+#include <status.h>
+
 #include <libk/string.h>
-#include <drivers/disk.h>
 
 struct disk_stream
 {

@@ -1,9 +1,11 @@
-#include <drivers/vga_text.h>
-#include <common.h>
+#include <arch/i686/drivers/vga_text.h>
+#include <arch/i686/common.h>
+
+#include <status.h>
+
 #include <libk/string.h>
 #include <libk/stdlib.h>
-
-#define VGA_ADDRESS 0xB8000
+#include <libk/ctype.h>
 
 static volatile u8* const vga = (volatile u8*)VGA_ADDRESS;
 
@@ -12,8 +14,9 @@ static u8 tab_size = 4;
 static u8 col = 0;
 static u8 row = 0;
 
-static void _vga_putc_at(char c, u8 row, u8 col)
-{
+static const char HEX[] = "0123456789ABCDEF";
+
+static void _vga_putc_at(char c, u8 row, u8 col) {
     szt index = (row * VGA_COLUMNS + col) * 2;
     vga[index] = (unsigned char)c;
     vga[index + 1] = color;
@@ -36,6 +39,14 @@ static void _vga_scroll(void){
     }
 }
 
+static void _vga_puth(u64 val, int nibbles) {
+    vga_puts("0x");
+    for (int i = 0; i < nibbles; ++i) {
+        vga_putc(toupper((char)HEX[(val >> 4*i) & 0xF]));
+        val >>= 4;
+    }
+}
+
 void vga_clearscr(void) {
     for (szt i = 0; i < VGA_COLUMNS * VGA_ROWS; ++i) {
         vga[i*2] = ' ';
@@ -45,8 +56,7 @@ void vga_clearscr(void) {
     col = 0;
 }
 
-void vga_putc(char c)
-{
+void vga_putc(char c) {
     if (c == '\n') {
         col = 0;
         ++row;
@@ -85,4 +95,20 @@ void vga_puti(int i) {
     if (itoa(buf, i) == STATUS_OK) {
         vga_puts(buf);
     }
+}
+
+void vga_puthb(u8 val) {
+    _vga_puth((u64)val, 2);
+}
+
+void vga_puthw(u16 val) {
+    _vga_puth((u64)val, 4);
+}
+
+void vga_puthdw(u32 val) {
+    _vga_puth((u64)val, 8);
+}
+
+void vga_puthqw(u64 val) {
+    _vga_puth((u64)val, 16);
 }

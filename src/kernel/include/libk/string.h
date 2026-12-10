@@ -1,7 +1,7 @@
 #ifndef __LIBK_STRING_H__
 #define __LIBK_STRING_H__
 
-#include <common.h>
+#include <types.h>
 
 void* memcpy(void *dst, const void *src, szt n);
 void* memset(void *s, int c, szt n);

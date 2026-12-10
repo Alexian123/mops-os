@@ -1,9 +1,12 @@
-#include <interrupts/idt.h>
+#include <arch/i686/interrupts/idt.h>
+#include <arch/i686/drivers/vga_text.h>
+#include <arch/i686/port_io.h>
+#include <arch/i686/kernel_utils.h>
+#include <arch/i686/tasks/task.h>
+
+#include <config.h>
+
 #include <libk/string.h>
-#include <drivers/vga_text.h>
-#include <port_io.h>
-#include <utils.h>
-#include <tasks/task.h>
 
 struct idt_entry
 {

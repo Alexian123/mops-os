@@ -1,7 +1,7 @@
 #ifndef __DISK_STREAM_H__
 #define __DISK_STREAM_H__
 
-#include <common.h>
+#include <types.h>
 
 typedef struct disk_stream DISK_STREAM;
 

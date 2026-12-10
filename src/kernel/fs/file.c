@@ -1,10 +1,13 @@
 #include <fs/file.h>
+
+#include <arch/i686/drivers/disk.h>
+#include <arch/i686/kernel_utils.h>
+
 #include <fs/pugfs/pugfs.h>
-#include <common.h>
-#include <utils.h>
-#include <libk/string.h>
 #include <memory/kheap.h>
-#include <drivers/disk.h>
+#include <status.h>
+
+#include <libk/string.h>
 
 struct file_descriptor
 {
@@ -68,7 +71,7 @@ void fs_add(struct filesystem *fs) {
     if (!fs) return;
     struct filesystem **free_fs = _get_free_fs();
     if (!free_fs) {
-        panic("No free filesystem slots left");
+        kernel_panic("No free filesystem slots left");
     }
     *free_fs = fs;
 }

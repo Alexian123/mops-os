@@ -1,7 +1,8 @@
-#include <gdt.h>
-#include <common.h>
-#include <tasks/tss.h>
-#include <utils.h>
+#include <arch/i686/gdt.h>
+#include <arch/i686/common.h>
+#include <arch/i686/tasks/tss.h>
+#include <arch/i686/kernel_utils.h>
+
 #include <libk/string.h>
 
 struct gdt
@@ -38,7 +39,7 @@ extern void ASMCALL gdt_load(struct gdt *gdt, int size);
 
 static void _gdt_encode_entry(struct gdt_sane src, u8 *dst) {
     if ((src.limit > UINT16_MAX + 1) && ((src.limit & 0xFFF) != 0xFFF)) {
-        panic("Bad gdt entry! Lock in and do better!");
+        kernel_panic("Bad gdt entry! Lock in and do better!");
     }
 
     dst[6] = 0x40;

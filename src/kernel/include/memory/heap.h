@@ -1,7 +1,7 @@
 #ifndef __HEAP_H__
 #define __HEAP_H__
 
-#include <common.h>
+#include <types.h>
 
 typedef u8 hb_table_entry_t;
 

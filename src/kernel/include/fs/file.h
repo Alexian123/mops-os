@@ -2,7 +2,8 @@
 #define __FILE_H__
 
 #include <fs/path.h>
-#include <common.h>
+#include <types.h>
+#include <config.h>
 
 #define FILE_STAT_RDONLY    0x01
 

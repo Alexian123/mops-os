@@ -1,7 +1,11 @@
 #include <fs/pugfs/pugfs.h>
-#include <drivers/disk.h>
+
+#include <arch/i686/drivers/disk.h>
+#include <arch/i686/common.h>
+
 #include <streams/disk_stream.h>
 #include <memory/kheap.h>
+
 #include <libk/string.h>
 
 #define PUGFS_MAGIC_NUMBER  0xBEEFFEED

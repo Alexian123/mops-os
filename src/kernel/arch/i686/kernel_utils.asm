@@ -1,20 +1,20 @@
 section .asm
 
-; extern void ASMCALL disable_interrupts(void)
-global disable_interrupts
-disable_interrupts:
+; extern void ASMCALL kernel_disable_interrupts(void)
+global kernel_disable_interrupts
+kernel_disable_interrupts:
     cli
     ret
 
-; extern void ASMCALL enable_interrupts(void)
-global enable_interrupts
-enable_interrupts:
+; extern void ASMCALL kernel_enable_interrupts(void)
+global kernel_enable_interrupts
+kernel_enable_interrupts:
     sti
     ret
 
-; extern void ASMCALL hang(void)
-global hang
-hang:
+; extern void ASMCALL kernel_hang(void)
+global kernel_hang
+kernel_hang:
     cli
 .trap
     hlt
