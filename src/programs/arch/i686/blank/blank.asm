@@ -4,10 +4,12 @@ section .asm
 
 global _start
 _start:
-    push 6
-    push 61
-    mov eax, 0  ; cmd code 0
+    push msg
+    mov eax, 1  ; cmd code 1 - puts
     int 80h
-    add esp, 8  ; restore stack
+    add esp, 4  ; restore stack
     
     jmp $   ; hang
+
+section .data
+msg: db 'Lu Lu Lu I have some apples!', 0Dh, 0Ah, 0 

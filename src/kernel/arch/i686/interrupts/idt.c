@@ -34,7 +34,7 @@ extern void ASMCALL no_int(void);
 extern void ASMCALL int80h(void);
 
 void ASMCALL no_int_handler(void) {
-    //kernel_panic("Unmapped interrupt occured!");
+    //vga_puts("Unmapped interrupt occured!");
     outb(0x20, 0x20);
 }
 

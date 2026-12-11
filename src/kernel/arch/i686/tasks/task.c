@@ -191,7 +191,7 @@ void* task_get_stack_element(TASK *task, int index) {
 }
 
 int task_copy_str_to_kernel(TASK *task, void *task_src, void *kernel_dst, int max) {
-    if (max <= 0 || max >= PAGING_PAGE_SIZE)
+    if (max <= 0 || max > PAGING_PAGE_SIZE)
         return -STATUS_INVALID_ARG_ERROR;
 
     char *buf = kzalloc(max);
