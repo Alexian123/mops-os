@@ -49,8 +49,22 @@ static struct process* _process_get(int pid) {
 
 static int _process_map_memory(struct process *proc) {
     if (!proc) return -STATUS_INVALID_ARG_ERROR;
+
     // TODO: map based on file type
-    return _process_map_bin(proc);
+    int res = _process_map_bin(proc);
+    if (res != STATUS_OK) return res;
+
+    // map stack
+    PAGING_4GB_DIR *page_dir = task_get_page_dir(proc->main);
+    res = paging_map_to(
+        page_dir, 
+        (void*)PROGRAM_VIRTUAL_STACK_END, 
+        proc->stack,
+        paging_align_address((void*)((char*)proc->stack + PROGRAM_VIRTUAL_STACK_SIZE)),
+        PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | PAGING_ACCESS_FROM_ALL 
+    );
+
+    return res;
 }
 
 static int _process_map_bin(struct process *proc) {
@@ -63,7 +77,7 @@ static int _process_map_bin(struct process *proc) {
     }
 
     void *aligned_addr = paging_align_address((u8*)proc->ptr + proc->size);
-    paging_map_to(
+    int res = paging_map_to(
         page_dir, 
         (void*)PROGRAM_VIRTUAL_ADDRESS, 
         proc->ptr, 
@@ -71,7 +85,7 @@ static int _process_map_bin(struct process *proc) {
         PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | PAGING_ACCESS_FROM_ALL
     );
     
-    return STATUS_OK;
+    return res;
 }
 
 static int _process_load_data(const char *filename, struct process *proc) {

@@ -1,6 +1,7 @@
 #include <arch/i686/interrupts/int80h.h>
 #include <arch/i686/interrupts/idt.h>
 #include <arch/i686/kernel_utils.h>
+#include <arch/i686/tasks/task.h>
 
 #include <config.h>
 #include <status.h>
@@ -40,5 +41,8 @@ static void _int80h_register_command(int cmd_id, int80h_command_func command) {
 }
 
 static int _int80h_cmd0_test(struct interrupt_frame *fp) {
-    return 0xCAFEBABE;
+    TASK *crt = task_get_current();
+    int v2 = (int)task_get_stack_element(crt, 1);
+    int v1 = (int)task_get_stack_element(crt, 0);
+    return v1 + v2;
 }

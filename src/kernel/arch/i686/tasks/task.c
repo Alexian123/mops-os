@@ -163,7 +163,7 @@ int task_switch(TASK *task) {
     return STATUS_OK;
 }
 
-int task_resume(void) {
+int task_resume_current(void) {
     task_set_user_segment_regs();
     return task_switch(crt_task);  // switch page dir
 }
@@ -175,7 +175,22 @@ void task_current_save_state(struct interrupt_frame *fp) {
     _task_save_state(crt_task, fp);
 }
 
-int task_copy_str_to_kernel(struct task *task, void *task_src, void *kernel_dst, int max) {
+void* task_get_stack_element(TASK *task, int index) {
+    if (!task || index < 0 || index >= PROGRAM_VIRTUAL_STACK_SIZE)
+        return ERR_PTR(-STATUS_INVALID_ARG_ERROR);
+
+    u32 *esp = (u32*) task->regs.esp;
+    task_set_user_segment_regs();
+    paging_switch(task->page_dir);
+
+    void *element = (void*)esp[index];
+
+    kernel_resume();
+
+    return element;
+}
+
+int task_copy_str_to_kernel(TASK *task, void *task_src, void *kernel_dst, int max) {
     if (max <= 0 || max >= PAGING_PAGE_SIZE)
         return -STATUS_INVALID_ARG_ERROR;
 
