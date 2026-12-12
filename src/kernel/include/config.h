@@ -31,6 +31,9 @@
 #define MAX_FILESYSTEMS                 16
 #define MAX_FILE_DESCRIPTORS            512
 #define MAX_INT80H_COMMANDS             1024
+
+#define MAX_KEYBOARD_DRV_NAME_LEN       16
+#define KEYBOARD_BUFFER_SIZE            1024        // bytes
 /* ------------------------------------------------------------------- */
 
 #endif

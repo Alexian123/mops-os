@@ -9,11 +9,11 @@
 
 #include <libk/string.h>
 
-typedef int (*int80h_command_func)(struct interrupt_frame *fp);
+typedef int (*int80h_command_func_t)(struct interrupt_frame *fp);
 
-static int80h_command_func int80h_commands[MAX_INT80H_COMMANDS];
+static int80h_command_func_t int80h_commands[MAX_INT80H_COMMANDS];
 
-static void _int80h_register_command(int cmd_id, int80h_command_func command);
+static void _int80h_register_command(int cmd_id, int80h_command_func_t command);
 
 // int80h commands
 static int _int80h_cmd0_test(struct interrupt_frame *fp);
@@ -29,14 +29,14 @@ int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
     if (cmd < 0 || cmd >= MAX_INT80H_COMMANDS || !fp)
         return -STATUS_INVALID_ARG_ERROR;
 
-    int80h_command_func command = int80h_commands[cmd];
+    int80h_command_func_t command = int80h_commands[cmd];
     if (!command)
         return -STATUS_UNSUPPORTED_ERROR;
 
     return command(fp);
 }
 
-static void _int80h_register_command(int cmd_id, int80h_command_func command) {
+static void _int80h_register_command(int cmd_id, int80h_command_func_t command) {
     if (cmd_id < 0 || cmd_id >= MAX_INT80H_COMMANDS) {
         kernel_panic("Int80h command id out of bounds!");
     }

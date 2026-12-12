@@ -1,0 +1,30 @@
+#ifndef __KEYBOARD_H__
+#define __KEYBOARD_H__
+
+#include <config.h>
+
+typedef int (*kbd_init_func_t)(void);
+
+// keyboard interface
+struct keyboard
+{
+    kbd_init_func_t init;
+    char name[MAX_KEYBOARD_DRV_NAME_LEN];
+    struct keyboard *next;
+};
+
+struct keyboard_buffer
+{
+    char buffer[KEYBOARD_BUFFER_SIZE];
+    int tail;
+    int head;
+};
+
+void keyboard_init(void);
+int keyboard_add(struct keyboard *kbd);
+
+int keyboard_push(char c);
+int keyboard_pop(char *out_c);
+int keyboard_backspace(void);
+
+#endif

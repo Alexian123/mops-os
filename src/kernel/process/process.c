@@ -3,6 +3,7 @@
 #include <arch/i686/tasks/task.h>
 #include <arch/i686/paging.h>
 
+#include <keyboard.h>
 #include <memory/kheap.h>
 #include <fs/file.h>
 #include <types.h>
@@ -19,32 +20,51 @@ struct process
     void *ptr;          // phys address of proc memory
     void *stack;        // phys address of proc stack
     u32 size;           // limit of 'ptr'
+    struct keyboard_buffer kbd_buff;
 };
 
 static struct process *crt_proc = NULL;
 static struct process *procs_arr[MAX_PROCESSES];
 
 static void _process_init(struct process *proc);
-static struct process* _process_get(int index);
 static int _process_map_memory(struct process *proc);
 static int _process_map_bin(struct process *proc);
 static int _process_load_data(const char *filename, struct process *proc);
 static int _process_load_bin(const char *filename, struct process *proc);
 static int _process_load_for_slot(const char *filename, struct process **proc, int slot);
+static int _process_find_free_slot(void);
+
+PROCESS* process_load(const char *filename) {
+    int slot = _process_find_free_slot();
+    if (slot < 0) {
+        return ERR_PTR(-STATUS_NO_MEMORY_ERROR);
+    }
+    PROCESS *proc = NULL;
+    int res = _process_load_for_slot(filename, &proc, slot);
+    if (res != STATUS_OK) {
+        return ERR_PTR(res);
+    } 
+    return proc;
+}
 
 PROCESS* process_get_current(void) {
     return crt_proc;
 }
 
+PROCESS* process_get(int pid) {
+    if (pid < 0 || pid >= MAX_PROCESSES)
+        return NULL;
+    return procs_arr[pid];
+}
+
+struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc) {
+    if (!proc) return NULL;
+    return &proc->kbd_buff;
+}
+
 static void _process_init(struct process *proc) {
     if (!proc) return;
     memset(proc, 0, sizeof(*proc));
-}
-
-static struct process* _process_get(int pid) {
-    if (pid < 0 || pid >= MAX_PROCESSES)
-        return ERR_PTR(-STATUS_INVALID_ARG_ERROR);
-    return procs_arr[pid];
 }
 
 static int _process_map_memory(struct process *proc) {
@@ -141,10 +161,6 @@ static int _process_load_for_slot(const char *filename, struct process **proc_ou
     struct process *process = NULL;
     void *stack_ptr = NULL;
 
-    if (IS_ERR(_process_get(slot))) {
-        return -STATUS_UNSUPPORTED_ERROR;
-    }
-
     process = kzalloc(sizeof(struct process));
     if (!process) {
         return -STATUS_NO_MEMORY_ERROR;
@@ -193,17 +209,4 @@ static int _process_find_free_slot(void) {
             return i;
     }
     return -STATUS_NO_MEMORY_ERROR;
-}
-
-PROCESS* process_load(const char *filename) {
-    int slot = _process_find_free_slot();
-    if (slot < 0) {
-        return ERR_PTR(-STATUS_NO_MEMORY_ERROR);
-    }
-    PROCESS *proc = NULL;
-    int res = _process_load_for_slot(filename, &proc, slot);
-    if (res != STATUS_OK) {
-        return ERR_PTR(res);
-    } 
-    return proc;
 }

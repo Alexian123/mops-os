@@ -13,6 +13,7 @@ void task_destroy(TASK *task);
 TASK* task_get_current(void);
 TASK* task_get_next(void);
 
+struct process* task_get_process(TASK *task);
 struct paging_4gb_directory* task_get_page_dir(TASK *task);
 
 void task_run_big_bang(void);

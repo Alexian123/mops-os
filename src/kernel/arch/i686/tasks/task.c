@@ -143,6 +143,11 @@ TASK* task_get_next(void) {
     return task_head;
 }
 
+struct process* task_get_process(TASK *task) {
+    if (!task) return NULL;
+    return task->proc;
+}
+
 PAGING_4GB_DIR* task_get_page_dir(TASK *task) {
     if (!task) return NULL;
     return task->page_dir;

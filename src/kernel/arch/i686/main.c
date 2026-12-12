@@ -13,6 +13,7 @@
 #include <fs/file.h>
 #include <process/process.h>
 #include <memory/kheap.h>
+#include <keyboard.h>
 #include <status.h>
 
 // libk
@@ -75,6 +76,9 @@ void ASMCALL kmain(void) {
     // vga_puts("Interrupts are now active. Beware!\n");
 
     // run_fs_smoke_test_primary_disk();
+
+    // init keyboard drivers
+    keyboard_init();
 
     PROCESS *proc = process_load("0:/blank.bin");
     if (IS_ERR_OR_NULL(proc)) {
