@@ -1,6 +1,7 @@
 #include <keyboard.h>
 
 #include <arch/i686/tasks/task.h>
+#include <arch/i686/drivers/kbd/ps2_keyboard.h>
 
 #include <process/process.h>
 #include <types.h>
@@ -12,7 +13,7 @@ static struct keyboard *kbd_list_tail = NULL;
 static int _keyboard_get_tail_index(struct keyboard_buffer *buf);
 
 void keyboard_init(void) {
-
+    keyboard_add(ps2_keyboard_init());
 }
 
 int keyboard_add(struct keyboard *kbd) {
