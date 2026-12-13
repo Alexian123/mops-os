@@ -86,8 +86,6 @@ void ASMCALL kmain(void) {
     }
     process_switch(proc);
 
-    keyboard_push('Z');
-
     task_run_big_bang();
 
     // kmain is eternal

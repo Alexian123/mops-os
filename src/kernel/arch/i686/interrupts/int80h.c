@@ -4,6 +4,7 @@
 #include <arch/i686/tasks/task.h>
 #include <arch/i686/drivers/vga_text.h>
 
+#include <keyboard.h>
 #include <config.h>
 #include <status.h>
 
@@ -11,14 +12,16 @@
 
 static int80h_command_func_t int80h_commands[MAX_INT80H_COMMANDS];
 
-// int80h commands
+// default int80h commands
 static int _int80h_cmd0_test(struct interrupt_frame *fp);
 static int _int80h_cmd1_puts(struct interrupt_frame *fp);
+static int _int80h_cmd2_getc(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
     int80h_register_command(CMD0_TEST, _int80h_cmd0_test);
     int80h_register_command(CMD1_PUTS, _int80h_cmd1_puts);
+    int80h_register_command(CMD2_GETC, _int80h_cmd2_getc);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -53,4 +56,10 @@ static int _int80h_cmd1_puts(struct interrupt_frame *fp) {
         vga_puts(buf);
     }
     return res;
+}
+
+static int _int80h_cmd2_getc(struct interrupt_frame *fp) {
+    char c = 0;
+    int res = keyboard_pop(&c);
+    return res == STATUS_OK ? c : 0;
 }

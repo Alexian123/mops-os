@@ -8,7 +8,8 @@ typedef int (*int80h_command_func_t)(struct interrupt_frame *fp);
 enum int80h_command_id
 {
     CMD0_TEST       = 0,
-    CMD1_PUTS       = 1
+    CMD1_PUTS       = 1,
+    CMD2_GETC       = 2
 };
 
 void int80h_init(void);

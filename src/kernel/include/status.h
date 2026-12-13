@@ -21,8 +21,9 @@ typedef enum _return_code
     STATUS_BAD_PATH_ERROR               = 4,
     STATUS_FS_NOT_PRESENT_ERROR         = 5,
     STATUS_UNSUPPORTED_ERROR            = 6,
+    STATUS_BUFFER_EMPTY                 = 7,
 
-    STATUS_UNKNOWN_ERROR                = 4095,
+    STATUS_UNKNOWN_ERROR                = 4095
 } return_code_t;
 /* ------------------------------------------------------------------- */
 

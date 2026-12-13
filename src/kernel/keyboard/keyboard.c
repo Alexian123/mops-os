@@ -32,6 +32,8 @@ int keyboard_add(struct keyboard *kbd) {
 }
 
 int keyboard_push(char c) {
+    if (c == 0) return -STATUS_INVALID_ARG_ERROR;
+
     PROCESS *proc = process_get_current();
     if (!proc) return -STATUS_IO_ERROR;
 
@@ -63,10 +65,12 @@ int keyboard_pop(char *out_c) {
         return -STATUS_UNKNOWN_ERROR;
 
     char c = kbd_buf->buffer[real_index];
-    if (c != 0) {
-        kbd_buf->buffer[real_index] = 0;
-        kbd_buf->head++;
+    if (c == 0) {
+        return -STATUS_BUFFER_EMPTY;
     }
+
+    kbd_buf->buffer[real_index] = 0;
+    kbd_buf->head++;
 
     if (out_c) {
         *out_c = c;
