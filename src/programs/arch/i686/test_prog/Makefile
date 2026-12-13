@@ -3,17 +3,17 @@ TARGET_ASMFLAGS=-f elf -g
 
 .PHONY: all clean
 
-all: $(PROGRAMS32_BUILD_DIR)/blank/blank.bin
+all: $(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.bin
 
-$(PROGRAMS32_BUILD_DIR)/blank/blank.bin: $(PROGRAMS32_BUILD_DIR)/blank/blank.o
+$(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.bin: $(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.o
 	@mkdir -p $(@D)
 	@$(TARGET_LD) $(TARGET_LINKFLAGS) -o $@ $^
 	@echo "--> Linked  " $<
 
-$(PROGRAMS32_BUILD_DIR)/blank/blank.o: blank.asm
+$(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.o: test_prog.asm
 	@mkdir -p $(@D)
 	@$(TARGET_ASM) $(TARGET_ASMFLAGS) -o $@ $^
 	@echo "--> Assembled: " $<
 
 clean:
-	@rm -rf $(PROGRAMS32_BUILD_DIR)/blank
+	@rm -rf $(PROGRAMS32_BUILD_DIR)/test_prog

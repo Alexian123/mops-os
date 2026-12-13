@@ -182,7 +182,7 @@ void task_current_save_state(struct interrupt_frame *fp) {
 
 void* task_get_stack_element(TASK *task, int index) {
     if (!task || index < 0 || index >= PROGRAM_VIRTUAL_STACK_SIZE)
-        return ERR_PTR(-STATUS_INVALID_ARG_ERROR);
+        kernel_panic("Failed to get task stack element due to invalid argument(s)!");
 
     u32 *esp = (u32*) task->regs.esp;
     task_set_user_segment_regs();

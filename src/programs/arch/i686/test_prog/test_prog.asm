@@ -9,27 +9,21 @@ _start:
     int 80h
     add esp, 4  ; restore stack
 
-putc:
+.echo_loop
     call wait_for_key
-
-    xor eax, eax
-    mov al, BYTE [c_int]
-    mov BYTE [c_str], al
-
-    push c_str
-    mov eax, 1
+    push eax
+    mov eax, 3  ; cmd code 3 - putc
     int 80h
-    pop eax
-    jmp putc
+    add esp, 4
+    jmp .echo_loop
     
     jmp $   ; hang
 
 wait_for_key:
-    mov eax, 2  ; cmd code 1 - getc
+    mov eax, 2  ; cmd code 2 - getc
     int 80h
     cmp eax, 0
     je wait_for_key
-    mov DWORD [c_int], eax
     ret
 
 section .data

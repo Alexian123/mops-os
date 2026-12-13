@@ -16,12 +16,14 @@ static int80h_command_func_t int80h_commands[MAX_INT80H_COMMANDS];
 static int _int80h_cmd0_test(struct interrupt_frame *fp);
 static int _int80h_cmd1_puts(struct interrupt_frame *fp);
 static int _int80h_cmd2_getc(struct interrupt_frame *fp);
+static int _int80h_cmd3_putc(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
     int80h_register_command(CMD0_TEST, _int80h_cmd0_test);
     int80h_register_command(CMD1_PUTS, _int80h_cmd1_puts);
     int80h_register_command(CMD2_GETC, _int80h_cmd2_getc);
+    int80h_register_command(CMD3_PUTC, _int80h_cmd3_putc);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -43,7 +45,7 @@ void int80h_register_command(int cmd_id, int80h_command_func_t command) {
 }
 
 static int _int80h_cmd0_test(struct interrupt_frame *fp) {
-    return 0;
+    return STATUS_OK;
 }
 
 static int _int80h_cmd1_puts(struct interrupt_frame *fp) {
@@ -62,4 +64,11 @@ static int _int80h_cmd2_getc(struct interrupt_frame *fp) {
     char c = 0;
     int res = keyboard_pop(&c);
     return res == STATUS_OK ? c : 0;
+}
+
+static int _int80h_cmd3_putc(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    int c = (int)task_get_stack_element(crt, 0);
+    vga_putc((char)c);
+    return STATUS_OK;
 }
