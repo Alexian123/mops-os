@@ -47,6 +47,19 @@ static void _vga_puth(u64 val, int nibbles) {
     }
 }
 
+static void _vga_backspace(void) {
+    if (row == 0 && col == 0)
+        return;
+
+    if (col == 0) {
+        --row;
+        col = VGA_COLUMNS;
+    }
+
+    --col;
+    _vga_putc_at(' ', row, col);
+}
+
 void vga_clearscr(void) {
     for (szt i = 0; i < VGA_COLUMNS * VGA_ROWS; ++i) {
         vga[i*2] = ' ';
@@ -67,6 +80,8 @@ void vga_putc(char c) {
         while (spaces-- > 0) {
             vga_putc(' ');
         }
+    } else if (c == 0x08) { // backspace
+        _vga_backspace();
     } else {
         _vga_putc_at(c, row, col);
         ++col;
