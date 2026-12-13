@@ -3,6 +3,8 @@
 
 struct interrupt_frame;
 
+typedef int (*int80h_command_func_t)(struct interrupt_frame *fp);
+
 enum int80h_command_id
 {
     CMD0_TEST       = 0,
@@ -11,5 +13,6 @@ enum int80h_command_id
 
 void int80h_init(void);
 int int80h_handle_command(int cmd, struct interrupt_frame *fp);
+void int80h_register_command(int cmd_id, int80h_command_func_t command);
 
 #endif

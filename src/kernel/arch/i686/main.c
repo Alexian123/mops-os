@@ -26,6 +26,14 @@ static PAGING_4GB_DIR *kernel_page_dir = NULL;
 
 extern void ASMCALL set_kernel_segment_regs(void);
 
+void kbd_callback_test(void) {
+    vga_puts("Keyboard pressed!\n");
+}
+
+void timer_callback_test(void) {
+    vga_putc('.');
+}
+
 void kernel_panic(const char *msg) {
     //vga_clearscr();
     vga_puts("KERNEL PANIC!\n");
@@ -79,6 +87,9 @@ void ASMCALL kmain(void) {
 
     // init keyboard drivers
     keyboard_init();
+
+    idt_set_callback(0x21, kbd_callback_test);
+    idt_set_callback(0x20, timer_callback_test);
 
     PROCESS *proc = process_load("0:/blank.bin");
     if (IS_ERR_OR_NULL(proc)) {

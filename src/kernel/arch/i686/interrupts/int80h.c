@@ -9,11 +9,7 @@
 
 #include <libk/string.h>
 
-typedef int (*int80h_command_func_t)(struct interrupt_frame *fp);
-
 static int80h_command_func_t int80h_commands[MAX_INT80H_COMMANDS];
-
-static void _int80h_register_command(int cmd_id, int80h_command_func_t command);
 
 // int80h commands
 static int _int80h_cmd0_test(struct interrupt_frame *fp);
@@ -21,8 +17,8 @@ static int _int80h_cmd1_puts(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
-    _int80h_register_command(CMD0_TEST, _int80h_cmd0_test);
-    _int80h_register_command(CMD1_PUTS, _int80h_cmd1_puts);
+    int80h_register_command(CMD0_TEST, _int80h_cmd0_test);
+    int80h_register_command(CMD1_PUTS, _int80h_cmd1_puts);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -36,7 +32,7 @@ int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
     return command(fp);
 }
 
-static void _int80h_register_command(int cmd_id, int80h_command_func_t command) {
+void int80h_register_command(int cmd_id, int80h_command_func_t command) {
     if (cmd_id < 0 || cmd_id >= MAX_INT80H_COMMANDS) {
         kernel_panic("Int80h command id out of bounds!");
     }

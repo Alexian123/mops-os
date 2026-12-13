@@ -4,6 +4,8 @@
 #include <arch/i686/common.h>
 #include <types.h>
 
+typedef void (*interrupt_callback_func_t)(void);
+
 struct interrupt_frame
 {
     u32 edi;
@@ -22,6 +24,6 @@ struct interrupt_frame
 } ATTR_PACKED;
 
 void idt_init(void);
-void idt_set(int interrupt, void *addr);
+void idt_set_callback(int interrupt, interrupt_callback_func_t callback);
 
 #endif
