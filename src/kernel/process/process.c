@@ -57,6 +57,12 @@ PROCESS* process_get(int pid) {
     return procs_arr[pid];
 }
 
+int process_switch(PROCESS *proc) {
+    // TODO: save current process state
+    crt_proc = proc;
+    return STATUS_OK;
+}
+
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc) {
     if (!proc) return NULL;
     return &proc->kbd_buff;

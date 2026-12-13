@@ -9,6 +9,8 @@ PROCESS* process_load(const char *filename);
 PROCESS* process_get_current(void);
 PROCESS* process_get(int pid);
 
+int process_switch(PROCESS *proc);
+
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc);
 
 #endif
