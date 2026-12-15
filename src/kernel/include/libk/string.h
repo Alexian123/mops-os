@@ -5,6 +5,7 @@
 
 void* memcpy(void *dst, const void *src, szt n);
 void* memset(void *s, int c, szt n);
+int memcmp(const void *lhs, const void *rhs, szt n);
 
 szt strlen(const char *s);
 szt strnlen(const char *s, szt n);

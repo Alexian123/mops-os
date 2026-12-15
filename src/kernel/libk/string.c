@@ -19,6 +19,19 @@ void* memset(void *s, int c, szt n)
         p[i] = value;
     return s;
 }
+
+int memcmp(const void *lhs, const void *rhs, szt n)
+{
+    const unsigned char *a = (const unsigned char *)lhs;
+    const unsigned char *b = (const unsigned char *)rhs;
+
+    for (szt i = 0; i < n; ++i) {
+        if (a[i] != b[i])
+            return (int)a[i] - (int)b[i];
+    }
+
+    return 0;
+}
 /* ------------------------------------------------------------------ */
 
 /* ------------------------ Length functions ------------------------ */
