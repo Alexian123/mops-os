@@ -2,9 +2,9 @@ TEST_PROG_SRC_DIR=$(PROGRAMS32_SRC_DIR)/test_prog
 
 .PHONY: all clean test_prog
 
-all: blank
+all: test_prog
 
-blank:
+test_prog:
 	$(MAKE) -C $(TEST_PROG_SRC_DIR)
 
 clean:

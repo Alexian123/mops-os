@@ -2,6 +2,8 @@
 
 section .asm
 
+extern main
+
 global _start
 _start:
     push msg
@@ -9,15 +11,17 @@ _start:
     int 80h
     add esp, 4  ; restore stack
 
-.echo_loop
+    call main
+    jmp $
+
+global kbd_echo
+kbd_echo:
     call wait_for_key
     push eax
     mov eax, 3  ; cmd code 3 - putc
     int 80h
     add esp, 4
-    jmp .echo_loop
-    
-    jmp $   ; hang
+    jmp kbd_echo
 
 wait_for_key:
     mov eax, 2  ; cmd code 2 - getc

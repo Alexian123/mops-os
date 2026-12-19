@@ -70,5 +70,8 @@ static int _int80h_cmd3_putc(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     int c = (int)task_get_stack_element(crt, 0);
     vga_putc((char)c);
+    if ((char)c == '\r') {
+        vga_putc('\n');
+    }
     return STATUS_OK;
 }
