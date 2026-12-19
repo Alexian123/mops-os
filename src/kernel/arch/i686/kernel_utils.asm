@@ -16,7 +16,7 @@ kernel_enable_interrupts:
 global kernel_hang
 kernel_hang:
     cli
-.trap
+.trap:
     hlt
     jmp .trap
     ret ; how did I get here?

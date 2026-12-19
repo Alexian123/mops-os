@@ -11,7 +11,7 @@ OBJECTS_C=$(patsubst %.c, $(BUILD_DIR)/kernel/c/%.o, $(SOURCES_C))
 
 HEADERS_ASM=$(shell find . -type f -name "*.inc")
 SOURCES_ASM=$(shell find . -type f -name "*.asm")
-OBJECTS_ASM=$(patsubst %.asm, $(BUILD_DIR)/kernel/asm/%.elf, $(SOURCES_ASM))
+OBJECTS_ASM=$(patsubst %.asm, $(BUILD_DIR)/kernel/asm/%.o, $(SOURCES_ASM))
 
 .PHONY: all kernel clean
 
@@ -33,7 +33,7 @@ $(BUILD_DIR)/kernel/c/%.o: %.c $(HEADERS_C)
 	@$(TARGET_CC) $(TARGET_CFLAGS) -c -o $@ $<
 	@echo "--> Compiled: " $<
 
-$(BUILD_DIR)/kernel/asm/%.elf: %.asm $(HEADERS_ASM)
+$(BUILD_DIR)/kernel/asm/%.o: %.asm $(HEADERS_ASM)
 	@mkdir -p $(@D)
 	@$(TARGET_ASM) $(TARGET_ASMFLAGS) -o $@ $<
 	@echo "--> Assembled: " $<

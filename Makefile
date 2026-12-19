@@ -1,6 +1,6 @@
 include config/global.mk
 
-.PHONY: all raw run run_debug debug always clean kernel bootloader programs32
+.PHONY: all raw run run_debug debug always clean kernel bootloader libc32 programs32
 
 all: raw
 
@@ -18,7 +18,7 @@ run_debug: raw
 debug: raw
 	gdb -x $(SCRIPTS_DIR)/debug.gdb
 
-raw: kernel bootloader programs32
+raw: kernel bootloader libc32 programs32
 	dd if=$(BUILD_DIR)/bootloader/boot.bin > $(RAW_IMAGE)
 	dd if=$(BUILD_DIR)/kernel/kernel.bin >> $(RAW_IMAGE)
 	dd if=/dev/zero bs=1048576 count=16 >> $(RAW_IMAGE)
@@ -31,6 +31,9 @@ kernel: always
 bootloader: always
 	$(MAKE) -C $(BOOTLOADER_SRC_DIR)
 
+libc32: always
+	$(MAKE) -C $(LIBC32_SRC_DIR)
+
 programs32: always
 	$(MAKE) -C $(PROGRAMS32_SRC_DIR)
 
@@ -39,5 +42,6 @@ always:
 clean:
 	$(MAKE) -C $(KERNEL_SRC_DIR) clean
 	$(MAKE) -C $(BOOTLOADER_SRC_DIR) clean
+	$(MAKE) -C $(LIBC32_SRC_DIR) clean
 	$(MAKE) -C $(PROGRAMS32_SRC_DIR) clean
 	rm -f $(RAW_IMAGE)
