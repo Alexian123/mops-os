@@ -12,5 +12,6 @@ PROCESS* process_get(int pid);
 int process_switch(PROCESS *proc);
 
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc);
+void* process_get_program_entry(PROCESS *proc);
 
 #endif

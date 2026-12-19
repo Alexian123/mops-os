@@ -7,8 +7,8 @@
 #include <keyboard.h>
 #include <memory/kheap.h>
 #include <fs/file.h>
-#include <types.h>
 #include <status.h>
+#include <types.h>
 
 #include <libk/string.h>
 
@@ -80,6 +80,12 @@ int process_switch(PROCESS *proc) {
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc) {
     if (!proc) return NULL;
     return &proc->kbd_buff;
+}
+
+void* process_get_program_entry(PROCESS *proc) {
+    if (!proc || proc->filetype != EXEC_FILE_TYPE_ELF) 
+        return (void*)PROGRAM_VIRTUAL_ADDRESS;
+    return elf_get_program_entry(proc->elf);
 }
 
 static void _process_init(struct process *proc) {
@@ -154,17 +160,34 @@ static int _process_map_elf(struct process *proc) {
     }
 
     ELF_FILE *elf = proc->elf;
-    void *aligned_base_vaddr = paging_align_address_to_lower_page(elf_get_base_vaddr(elf));
-    void *base_phys = elf_get_base_phys(elf);   // already page-aligned
-    void *aligned_end_phys = paging_align_address(elf_get_end_phys(elf)); 
+    int res = elf_iter_phdr_begin(elf);
+    if (res != STATUS_OK) {
+        return -STATUS_UNKNOWN_ERROR;
+    }
 
-    int res = paging_map_to(
-        page_dir, 
-        aligned_base_vaddr, 
-        base_phys, 
-        aligned_end_phys,
-        PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | PAGING_ACCESS_FROM_ALL
-    );
+    struct elf_pheader_info phdr_info;
+    res = -STATUS_UNKNOWN_ERROR;
+    int iter_res;
+    while ((iter_res = elf_iter_phdr_next(elf, &phdr_info)) == STATUS_OK) {
+        void *aligned_base_vaddr = paging_align_address_to_lower_page(phdr_info.base_vaddr);
+        void *aligned_base_phys = paging_align_address_to_lower_page(phdr_info.base_phys);
+        void *aligned_end_phys = paging_align_address(phdr_info.end_phys);
+
+        u8 flags = PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL;
+        if (phdr_info.is_writeable) {
+            flags |= PAGING_IS_WRITEABLE;
+        }
+
+        res = paging_map_to(
+            page_dir, 
+            aligned_base_vaddr, 
+            aligned_base_phys, 
+            aligned_end_phys,
+            flags
+        );
+        if (res != STATUS_OK)
+            break;
+    }
     
     return res;
 }

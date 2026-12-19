@@ -15,11 +15,12 @@ struct elf_file
 {
     char filename[PATH_MAX_TOKEN_LEN + 1];
     u32 in_mem_size;
-    void *elf_memory;   // phys addr where file is loaded
-    void *base_vaddr;   // lowest virtual addr of binary
-    void *end_vaddr;    // end virtual addr of binary
-    void *base_phys;    // phys base addr of binary
-    void *end_phys;     // end phys addr of binary
+    void *elf_memory;       // phys addr where file is loaded
+    void *base_vaddr;       // lowest virtual addr of binary
+    void *end_vaddr;        // end virtual addr of binary
+    void *base_phys;        // phys base addr of binary
+    void *end_phys;         // end phys addr of binary
+    int crt_phdr_index;     // index for pheader iterator
 };
 
 static const char ELF_SIGNATURE[] = { 0x7F, 'E', 'L', 'F' };
@@ -65,6 +66,10 @@ static inline struct elf32_phdr* _elf_loader_get_program_header(struct elf_heade
 
 static inline struct elf32_phdr* _elf_loader_get_program_header_entry(struct elf_header *hdr, int index) {
     return &(_elf_loader_get_program_header(hdr)[index]);
+}
+
+static inline void* _elf_loader_get_program_header_entry_base_phys(struct elf_file *file, struct elf32_phdr *phdr) {
+    return (void*)((elf32_addr)file->elf_memory + phdr->p_offset);
 }
 
 static inline const char* _elf_loader_get_string_table(struct elf_header *hdr) {
@@ -222,4 +227,39 @@ void* elf_get_base_phys(ELF_FILE *file) {
 void* elf_get_end_phys(ELF_FILE *file) {
     if (!file) return NULL;
     return file->end_phys;
+}
+
+void* elf_get_program_entry(ELF_FILE *file) {
+    if (!file) return NULL;
+    struct elf_header *hdr = _elf_loader_get_header(file);
+    return (void*)hdr->e_entry;
+}
+
+int elf_iter_phdr_begin(ELF_FILE *file) {
+    if (!file) return -STATUS_INVALID_ARG_ERROR;
+    file->crt_phdr_index = 0;
+    return STATUS_OK;
+}
+
+int elf_iter_phdr_next(ELF_FILE *file, struct elf_pheader_info *out) {   // 0 = ok, <0 end or error
+    if (!file || file->crt_phdr_index < 0) 
+        return -STATUS_INVALID_ARG_ERROR;
+
+    struct elf_header *hdr = _elf_loader_get_header(file);
+    if (file->crt_phdr_index >= hdr->e_phnum) 
+        return -STATUS_BUFFER_EMPTY;   // reached end
+    
+    struct elf32_phdr *phdr = _elf_loader_get_program_header_entry(hdr, file->crt_phdr_index);
+    if (out) {
+        memset(out, 0, sizeof(*out));
+        out->base_vaddr = (void*)phdr->p_vaddr;
+        out->base_phys = _elf_loader_get_program_header_entry_base_phys(file, phdr);
+        out->end_phys = (void*)((elf32_addr)out->base_phys + phdr->p_filesz);
+        if (phdr->p_flags & PF_W) {
+            out->is_writeable = 1;
+        }
+    }
+
+    file->crt_phdr_index++;
+    return STATUS_OK;
 }

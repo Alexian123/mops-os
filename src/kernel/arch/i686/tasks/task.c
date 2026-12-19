@@ -55,7 +55,7 @@ static int _task_init(struct task *task, PROCESS *proc) {
         return -STATUS_NO_MEMORY_ERROR;
     }
 
-    task->regs.ip = PROGRAM_VIRTUAL_ADDRESS;
+    task->regs.ip = (u32)process_get_program_entry(proc);
     task->regs.ss = USER_DATA_SEGMENT;
     task->regs.cs = USER_CODE_SEGMENT;
     task->regs.esp = PROGRAM_VIRTUAL_STACK_START;

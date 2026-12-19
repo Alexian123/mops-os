@@ -28,5 +28,3 @@ wait_for_key:
 
 section .data
 msg: db 'Lu Lu Lu I have some apples!', 0Dh, 0Ah, 0 
-c_int: dd 0
-c_str: db 0, 0
