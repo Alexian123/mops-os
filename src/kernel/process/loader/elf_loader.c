@@ -76,7 +76,7 @@ static inline int _elf_loader_validate_loaded(struct elf_header *hdr) {
         _elf_loader_signature_is_valid(hdr) && 
         _elf_loader_class_is_valid(hdr) &&
         _elf_loader_encoding_is_valid(hdr) &&
-        _elf_loader_has_ph(hdr)) ? STATUS_OK : -STATUS_INVALID_ARG_ERROR;
+        _elf_loader_has_ph(hdr)) ? STATUS_OK : -STATUS_INVALID_FILE_FORMAT;
 }
 
 static int _elf_loader_process_pheader_pt_load(struct elf_file *file, struct elf32_phdr *phdr) {
@@ -207,4 +207,19 @@ void elf_free(ELF_FILE *file) {
         }
         kfree(file);
     }
+}
+
+void* elf_get_base_vaddr(ELF_FILE *file) {
+    if (!file) return (void*)PROGRAM_VIRTUAL_ADDRESS;
+    return file->base_vaddr;
+}
+
+void* elf_get_base_phys(ELF_FILE *file) {
+    if (!file) return NULL;
+    return file->base_phys;
+}
+
+void* elf_get_end_phys(ELF_FILE *file) {
+    if (!file) return NULL;
+    return file->end_phys;
 }

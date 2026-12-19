@@ -29,5 +29,6 @@ int paging_map_range(PAGING_4GB_DIR *dir, void *start_vaddr, void *start_phys, u
 int paging_map_to(PAGING_4GB_DIR *dir, void *vaddr, void *phys, void *phys_end, u8 flags);
 
 void* paging_align_address(void *addr);
+void* paging_align_address_to_lower_page(void *addr);
 
 #endif

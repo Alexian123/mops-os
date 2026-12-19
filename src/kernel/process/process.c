@@ -3,6 +3,7 @@
 #include <arch/i686/tasks/task.h>
 #include <arch/i686/paging.h>
 
+#include <process/loader/elf_loader.h>
 #include <keyboard.h>
 #include <memory/kheap.h>
 #include <fs/file.h>
@@ -11,13 +12,24 @@
 
 #include <libk/string.h>
 
+#define EXEC_FILE_TYPE_INVALID      0x00
+#define EXEC_FILE_TYPE_BINARY       0x01
+#define EXEC_FILE_TYPE_ELF          0x02
+
 struct process
 {
     u32 pid;
     char name[PATH_MAX_LEN];
     TASK *main;
     void *mem_allocs[MAX_PROCESS_MEM_ALLOCS];
-    void *ptr;          // phys address of proc memory
+
+    u8 filetype;
+    union 
+    {
+        void *ptr;          // phys address of proc memory for binary files
+        ELF_FILE *elf;      // elf file ptr
+    };
+
     void *stack;        // phys address of proc stack
     u32 size;           // limit of 'ptr'
     struct keyboard_buffer kbd_buff;
@@ -29,8 +41,10 @@ static struct process *procs_arr[MAX_PROCESSES];
 static void _process_init(struct process *proc);
 static int _process_map_memory(struct process *proc);
 static int _process_map_bin(struct process *proc);
+static int _process_map_elf(struct process *proc);
 static int _process_load_data(const char *filename, struct process *proc);
 static int _process_load_bin(const char *filename, struct process *proc);
+static int _process_load_elf(const char *filename, struct process *proc);
 static int _process_load_for_slot(const char *filename, struct process **proc, int slot);
 static int _process_find_free_slot(void);
 
@@ -76,9 +90,25 @@ static void _process_init(struct process *proc) {
 static int _process_map_memory(struct process *proc) {
     if (!proc) return -STATUS_INVALID_ARG_ERROR;
 
-    // TODO: map based on file type
-    int res = _process_map_bin(proc);
-    if (res != STATUS_OK) return res;
+    int res = STATUS_OK;
+    switch (proc->filetype) {
+        case EXEC_FILE_TYPE_ELF:
+            res = _process_map_elf(proc);
+            break;
+
+        case EXEC_FILE_TYPE_BINARY:
+            res = _process_map_bin(proc);
+            break;
+
+        case EXEC_FILE_TYPE_INVALID:
+            return -STATUS_INVALID_ARG_ERROR;
+
+        default:
+            return -STATUS_UNSUPPORTED_ERROR;
+    }
+
+    if (res != STATUS_OK) 
+        return res;
 
     // map stack
     PAGING_4GB_DIR *page_dir = task_get_page_dir(proc->main);
@@ -94,7 +124,7 @@ static int _process_map_memory(struct process *proc) {
 }
 
 static int _process_map_bin(struct process *proc) {
-    if (!proc || !proc->main || !proc->ptr) 
+    if (!proc || !proc->main || proc->filetype != EXEC_FILE_TYPE_BINARY || !proc->ptr) 
         return -STATUS_INVALID_ARG_ERROR;
 
     PAGING_4GB_DIR* page_dir = task_get_page_dir(proc->main);
@@ -114,10 +144,39 @@ static int _process_map_bin(struct process *proc) {
     return res;
 }
 
+static int _process_map_elf(struct process *proc) {
+    if (!proc || !proc->main || proc->filetype != EXEC_FILE_TYPE_ELF || !proc->elf) 
+        return -STATUS_INVALID_ARG_ERROR;
+
+    PAGING_4GB_DIR* page_dir = task_get_page_dir(proc->main);
+    if (!page_dir) {
+        return -STATUS_NO_MEMORY_ERROR;
+    }
+
+    ELF_FILE *elf = proc->elf;
+    void *aligned_base_vaddr = paging_align_address_to_lower_page(elf_get_base_vaddr(elf));
+    void *base_phys = elf_get_base_phys(elf);   // already page-aligned
+    void *aligned_end_phys = paging_align_address(elf_get_end_phys(elf)); 
+
+    int res = paging_map_to(
+        page_dir, 
+        aligned_base_vaddr, 
+        base_phys, 
+        aligned_end_phys,
+        PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | PAGING_ACCESS_FROM_ALL
+    );
+    
+    return res;
+}
+
 static int _process_load_data(const char *filename, struct process *proc) {
     if (!filename || !proc) return -STATUS_INVALID_ARG_ERROR;
-    // TODO: load based on file type (ELF, raw binary etc.)
-    return _process_load_bin(filename, proc);
+    int res = _process_load_elf(filename, proc);
+    if (res == -STATUS_INVALID_FILE_FORMAT) {
+        // try loading as binary
+        res = _process_load_bin(filename, proc);
+    }
+    return res;
 }
 
 static int _process_load_bin(const char *filename, struct process *proc) {
@@ -150,6 +209,7 @@ static int _process_load_bin(const char *filename, struct process *proc) {
         goto out;
     }
 
+    proc->filetype = EXEC_FILE_TYPE_BINARY;
     proc->ptr = prog_bytes;
     proc->size = stat.size;
 
@@ -157,6 +217,20 @@ out:
     fs_fclose(fd);
     path_destroy(path);
     return res;
+}
+
+static int _process_load_elf(const char *filename, struct process *proc) {
+    if (!filename || !proc) return -STATUS_INVALID_ARG_ERROR;
+
+    ELF_FILE *elf = elf_load(filename);
+    if (IS_ERR(elf)) {
+        return PTR_ERR(elf);
+    }
+
+    proc->filetype = EXEC_FILE_TYPE_ELF;
+    proc->elf = elf;
+
+    return STATUS_OK;
 }
 
 static int _process_load_for_slot(const char *filename, struct process **proc_out, int slot) {

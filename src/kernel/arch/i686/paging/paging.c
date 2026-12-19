@@ -141,3 +141,9 @@ void* paging_align_address(void *addr) {
     }
     return addr;
 }
+
+void* paging_align_address_to_lower_page(void *addr) {
+    u32 uaddr = (u32)addr;
+    uaddr -= (uaddr % PAGING_PAGE_SIZE);
+    return (void*)uaddr;
+}
