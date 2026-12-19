@@ -3,9 +3,9 @@ TARGET_ASMFLAGS=-f elf -g
 
 .PHONY: all clean
 
-all: $(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.bin
+all: $(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.elf
 
-$(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.bin: $(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.o
+$(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.elf: $(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.o
 	@mkdir -p $(@D)
 	@$(TARGET_LD) $(TARGET_LINKFLAGS) -o $@ $^
 	@echo "--> Linked  " $<

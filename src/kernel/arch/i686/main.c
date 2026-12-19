@@ -80,7 +80,7 @@ void ASMCALL kmain(void) {
     // init keyboard drivers
     keyboard_init();
 
-    PROCESS *proc = process_load("0:/test_prog.bin");
+    PROCESS *proc = process_load("0:/test_prog.elf");
     if (IS_ERR_OR_NULL(proc)) {
         kernel_panic("Failed to load process!");
     }

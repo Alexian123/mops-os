@@ -17,6 +17,7 @@ nasm
 qemu-system-x86
 gdb
 unzip
+pax-utils   # optional
 ```
 
 ## Build & Run Instructions
