@@ -1,7 +1,7 @@
 TARGET_LINKFLAGS += -T $(PROGRAMS32_SRC_DIR)/linker.ld -nostdlib -ffreestanding -O0 -fpic 
 TARGET_CFLAGS += -ffreestanding -nostdlib -falign-jumps -falign-functions -falign-labels -falign-loops \
 	-fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label 	\
-	-Wno-cpp -Wno-unused-parameter -nostartfiles -nodefaultlibs -Wall -O0
+	-Wno-cpp -Wno-unused-parameter -nostartfiles -nodefaultlibs -Wall -O0 -I$(LIBC32_INCLUDE_DIR)
 
 export LIB32_ELF=$(LIBC32_BUILD_DIR)/libc32.elf
 

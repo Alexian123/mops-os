@@ -1,6 +1,10 @@
-extern void kbd_echo(void);
+#include <stdio.h>
 
 int main(int argc, char **argv) {
-    kbd_echo();
+    puts("Lu Lu Lu I have some apples, but from C!\n");
+    for (;;) {
+        int c = getchar();
+        putchar(c);
+    }
     return 0;
 }

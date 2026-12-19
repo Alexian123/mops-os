@@ -4,7 +4,8 @@
             "name": "GCC-Cross",
             "includePath": [
                 "${workspaceFolder}/src/kernel/include",
-                "${workspaceFolder}/toolchain/i686-elf/lib/gcc/i686-elf/11.2.0/include"
+                "${workspaceFolder}/toolchain/i686-elf/lib/gcc/i686-elf/11.2.0/include",
+                "${workspaceFolder}/src/libc/arch/i686/include"
             ],
             "defines": [],
             "compilerPath": "${workspaceFolder}/toolchain/i686-elf/bin/i686-elf-gcc",

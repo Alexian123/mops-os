@@ -2,7 +2,7 @@ TARGET_LD=i686-elf-ld
 TARGET_LINKFLAGS= -m elf_i386 -relocatable
 TARGET_CFLAGS += -ffreestanding -nostdlib -I. -falign-jumps -falign-functions -falign-labels -falign-loops \
 	-fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label 	\
-	-Wno-cpp -Wno-unused-parameter -nostartfiles -nodefaultlibs -Wall -O0
+	-Wno-cpp -Wno-unused-parameter -nostartfiles -nodefaultlibs -Wall -O0 -I$(LIBC32_INCLUDE_DIR)
 
 HEADERS_C=$(shell find . -type f -name "*.h")
 SOURCES_C=$(shell find . -type f -name "*.c")

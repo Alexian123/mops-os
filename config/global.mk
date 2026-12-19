@@ -35,6 +35,7 @@ export KERNEL_INCLUDE_DIR=$(KERNEL_SRC_DIR)/include
 export PROGRAMS32_SRC_DIR=$(SRC_DIR)/programs/arch/i686
 export PROGRAMS32_BUILD_DIR=$(BUILD_DIR)/programs32
 export LIBC32_SRC_DIR=$(SRC_DIR)/libc/arch/i686
+export LIBC32_INCLUDE_DIR=$(LIBC32_SRC_DIR)/include
 export LIBC32_BUILD_DIR=$(BUILD_DIR)/libc32
 
 # For make multithreaded make
