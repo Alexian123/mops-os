@@ -7,7 +7,7 @@ extern void ASMCALL kernel_disable_interrupts(void);
 extern void ASMCALL kernel_enable_interrupts(void);
 extern void ASMCALL kernel_hang(void);
 
-void kernel_panic(const char *msg);
+void kernel_panic(const char *fmt, ...);
 void kernel_resume(void);
 
 #endif

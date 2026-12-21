@@ -13,13 +13,7 @@ int main(int argc, char **argv) {
         puts(str);
     }
     free(str);
-
-    // page fault code
-    // str[0] = 'A';
-    // str[1] = 'B';
-    // str[2] = 0;
-    // puts(str);
-
+    
     puts("Lu Lu Lu I have some apples, but from C!\n");
     for (;;) {
         int c = getchar();

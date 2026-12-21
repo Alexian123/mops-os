@@ -18,6 +18,7 @@
 
 // libk
 #include <libk/string.h>
+#include <libk/stdio.h>
 
 // tests
 #include <tests/smoke_test.h>
@@ -26,11 +27,13 @@ static PAGING_4GB_DIR *kernel_page_dir = NULL;
 
 extern void ASMCALL set_kernel_segment_regs(void);
 
-void kernel_panic(const char *msg) {
-    //vga_clearscr();
-    vga_puts("KERNEL PANIC!\n");
-    vga_puts(msg);
+void kernel_panic(const char *fmt, ...) {
+    printf("KERNEL PANIC!\n");
+    va_list ap;
+    va_start(ap, fmt);
+    vprintf(fmt, ap);
     kernel_hang();
+    va_end(ap); // unreachable I hope
 }
 
 void kernel_resume(void) {

@@ -97,33 +97,12 @@ void vga_putc(char c) {
     }
 }
 
-void vga_puts(const char *str) {
+int vga_puts(const char *str) {
+    int count = 0;
     while (*str) {
         vga_putc(*str);
         ++str;
+        ++count;
     }
-}
-
-void vga_puti(int i) {
-    char buf[16];
-    memset(buf, 0, sizeof(buf));
-    if (itoa(buf, i) == STATUS_OK) {
-        vga_puts(buf);
-    }
-}
-
-void vga_puthb(u8 val) {
-    _vga_puth((u64)val, 2);
-}
-
-void vga_puthw(u16 val) {
-    _vga_puth((u64)val, 4);
-}
-
-void vga_puthdw(u32 val) {
-    _vga_puth((u64)val, 8);
-}
-
-void vga_puthqw(u64 val) {
-    _vga_puth((u64)val, 16);
+    return count;
 }
