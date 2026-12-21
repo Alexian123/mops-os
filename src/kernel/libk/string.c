@@ -2,8 +2,7 @@
 #include <libk/ctype.h>
 
 /* ------------------------ Memory functions ------------------------ */
-void* memcpy(void *dst, const void *src, szt n)
-{
+void* memcpy(void *dst, const void *src, szt n) {
     unsigned char *d = (unsigned char *)dst;
     const unsigned char *s = (const unsigned char *)src;
     for (szt i = 0; i < n; ++i)
@@ -11,8 +10,7 @@ void* memcpy(void *dst, const void *src, szt n)
     return dst;
 }
 
-void* memset(void *s, int c, szt n)
-{
+void* memset(void *s, int c, szt n) {
     unsigned char *p = (unsigned char *)s;
     unsigned char value = (unsigned char)c;
     for (szt i = 0; i < n; ++i)
@@ -20,8 +18,7 @@ void* memset(void *s, int c, szt n)
     return s;
 }
 
-int memcmp(const void *lhs, const void *rhs, szt n)
-{
+int memcmp(const void *lhs, const void *rhs, szt n) {
     const unsigned char *a = (const unsigned char *)lhs;
     const unsigned char *b = (const unsigned char *)rhs;
 
