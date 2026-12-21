@@ -3,6 +3,9 @@
 
 /* ---------------------------- Constants ---------------------------- */
 #define MAX_INTERRUPTS                  512
+#define CPU_EXCEPTIONS                  32
+#define IRQ_START_INDEX                 0x20
+#define IRQ_END_INDEX                   0x20 + 16
 
 #define HEAP_BLOCK_SIZE                 4096
 

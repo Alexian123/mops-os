@@ -2,16 +2,16 @@ section .asm
 
 %define MAX_INTERRUPTS 512
 
-extern interrupt_handler
+extern general_interrupt_handler
 extern int80h_handler
 
-%macro interrupt 1
-    int%1:
+%macro interrupt_service_routine 1
+    isr%1:
         cli
         pushad
         push esp            ; interrupt frame pointer
         push DWORD %1       ; push interrupt number
-        call interrupt_handler
+        call general_interrupt_handler
         add esp, 8
         popad
         sti
@@ -20,7 +20,7 @@ extern int80h_handler
 
 %assign i 0
 %rep MAX_INTERRUPTS
-    interrupt i
+    interrupt_service_routine i
 %assign i i+1
 %endrep
 
@@ -55,15 +55,15 @@ int80h_wrapper:
 
 section .data
 
-%macro interrupt_ptr_table_entry 1
-    dd int%1
+%macro isr_ptr_table_entry 1
+    dd isr%1
 %endmacro
 
-global interrupt_ptr_table
-interrupt_ptr_table:
+global isr_ptr_table
+isr_ptr_table:
     %assign i 0
     %rep MAX_INTERRUPTS
-        interrupt_ptr_table_entry i
+        isr_ptr_table_entry i
     %assign i i+1
     %endrep
 
