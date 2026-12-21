@@ -2,7 +2,7 @@
 
 section .asm
 
-; void _puts(const char *s)
+; int _puts(const char *s)
 global _puts
 _puts:
     push ebp

@@ -61,7 +61,7 @@ static int _int80h_cmd1_puts(struct interrupt_frame *fp) {
     memset(buf, 0, sizeof(buf));
     int res = task_copy_str_to_kernel(crt, task_str, buf, sizeof(buf));
     if (res == STATUS_OK) {
-        vga_puts(buf);
+        return vga_puts(buf);
     }
     return res;
 }
