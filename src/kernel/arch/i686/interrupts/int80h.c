@@ -4,9 +4,11 @@
 #include <arch/i686/tasks/task.h>
 #include <arch/i686/drivers/vga_text.h>
 
+#include <process/process.h>
 #include <keyboard.h>
 #include <config.h>
 #include <status.h>
+#include <types.h>
 
 #include <libk/string.h>
 
@@ -17,6 +19,8 @@ static int _int80h_cmd0_test(struct interrupt_frame *fp);
 static int _int80h_cmd1_puts(struct interrupt_frame *fp);
 static int _int80h_cmd2_getc(struct interrupt_frame *fp);
 static int _int80h_cmd3_putc(struct interrupt_frame *fp);
+static int _int80h_cmd4_malloc(struct interrupt_frame *fp);
+static int _int80h_cmd5_free(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
@@ -24,6 +28,8 @@ void int80h_init(void) {
     int80h_register_command(CMD1_PUTS, _int80h_cmd1_puts);
     int80h_register_command(CMD2_GETC, _int80h_cmd2_getc);
     int80h_register_command(CMD3_PUTC, _int80h_cmd3_putc);
+    int80h_register_command(CMD4_MALLOC, _int80h_cmd4_malloc);
+    int80h_register_command(CMD5_FREE, _int80h_cmd5_free);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -73,5 +79,20 @@ static int _int80h_cmd3_putc(struct interrupt_frame *fp) {
     if ((char)c == '\r') {
         vga_putc('\n');
     }
+    return STATUS_OK;
+}
+
+static int _int80h_cmd4_malloc(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    szt size = (szt)task_get_stack_element(crt, 0); 
+    PROCESS *proc = task_get_process(crt);
+    return (int)process_malloc(proc, size);
+}
+
+static int _int80h_cmd5_free(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    void *ptr = task_get_stack_element(crt, 0); 
+    PROCESS *proc = task_get_process(crt);
+    process_free(proc, ptr);
     return STATUS_OK;
 }

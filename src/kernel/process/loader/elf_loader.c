@@ -254,7 +254,7 @@ int elf_iter_phdr_next(ELF_FILE *file, struct elf_pheader_info *out) {   // 0 = 
         memset(out, 0, sizeof(*out));
         out->base_vaddr = (void*)phdr->p_vaddr;
         out->base_phys = _elf_loader_get_program_header_entry_base_phys(file, phdr);
-        out->end_phys = (void*)((elf32_addr)out->base_phys + phdr->p_filesz);
+        out->end_phys = (void*)((elf32_addr)out->base_phys + phdr->p_memsz);
         if (phdr->p_flags & PF_W) {
             out->is_writeable = 1;
         }

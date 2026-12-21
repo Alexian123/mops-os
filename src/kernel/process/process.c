@@ -2,6 +2,7 @@
 
 #include <arch/i686/tasks/task.h>
 #include <arch/i686/paging.h>
+#include <arch/i686/kernel_utils.h>
 
 #include <process/loader/elf_loader.h>
 #include <keyboard.h>
@@ -16,12 +17,18 @@
 #define EXEC_FILE_TYPE_BINARY       0x01
 #define EXEC_FILE_TYPE_ELF          0x02
 
+struct process_alloc
+{
+    void *phys_base;
+    void *phys_end;
+};
+
 struct process
 {
     u32 pid;
     char name[PATH_MAX_LEN];
     TASK *main;
-    void *mem_allocs[MAX_PROCESS_MEM_ALLOCS];
+    struct process_alloc mem_allocs[MAX_PROCESS_MEM_ALLOCS];
 
     u8 filetype;
     union 
@@ -47,6 +54,7 @@ static int _process_load_bin(const char *filename, struct process *proc);
 static int _process_load_elf(const char *filename, struct process *proc);
 static int _process_load_for_slot(const char *filename, struct process **proc, int slot);
 static int _process_find_free_slot(void);
+static int _process_find_free_mem_alloc_slot(struct process *proc);
 
 PROCESS* process_load(const char *filename) {
     int slot = _process_find_free_slot();
@@ -86,6 +94,61 @@ void* process_get_program_entry(PROCESS *proc) {
     if (!proc || proc->filetype != EXEC_FILE_TYPE_ELF) 
         return (void*)PROGRAM_VIRTUAL_ADDRESS;
     return elf_get_program_entry(proc->elf);
+}
+
+void* process_malloc(PROCESS *proc, szt size) {
+    if (!proc && size == 0) return NULL; 
+
+    int slot = _process_find_free_mem_alloc_slot(proc);
+    if (slot < 0) {
+        return NULL;
+    }
+
+    void *ptr = kmalloc(size);
+    if (!ptr) return NULL;
+
+    PAGING_4GB_DIR *dir = task_get_page_dir(proc->main);
+    void *aligned_phys_end = paging_align_address((void*)((uptr)ptr + size));
+    int res = paging_map_to(
+        dir, 
+        ptr, 
+        ptr, 
+        aligned_phys_end, 
+        PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | PAGING_ACCESS_FROM_ALL
+    );
+    if (res != STATUS_OK) {
+        kfree(ptr);
+        return NULL;
+    }
+
+    proc->mem_allocs[slot].phys_base = ptr;
+    proc->mem_allocs[slot].phys_end = aligned_phys_end;
+    return ptr;
+}
+
+void process_free(PROCESS *proc, void *ptr) {
+    if (!proc || !ptr) return;
+    for (int i = 0; i < MAX_PROCESS_MEM_ALLOCS; ++i) {
+        struct process_alloc *alloc = &proc->mem_allocs[i];
+        if ((uptr)alloc->phys_base == (uptr)ptr) {
+            PAGING_4GB_DIR *dir = task_get_page_dir(proc->main);
+            int res = paging_map_to(
+                dir, 
+                ptr, 
+                ptr, 
+                alloc->phys_end, 
+                0x00
+            );
+            
+            if (res != STATUS_OK) {
+                kernel_panic("Failed to unmap process memory!");
+            }
+
+            alloc->phys_base = NULL;
+            alloc->phys_end = NULL;
+            kfree(ptr);
+        }
+    }
 }
 
 static void _process_init(struct process *proc) {
@@ -309,6 +372,15 @@ static int _process_load_for_slot(const char *filename, struct process **proc_ou
 static int _process_find_free_slot(void) {
     for (int i = 0; i < MAX_PROCESSES; ++i) {
         if (procs_arr[i] == NULL)
+            return i;
+    }
+    return -STATUS_NO_MEMORY_ERROR;
+}
+
+static int _process_find_free_mem_alloc_slot(struct process *proc) {
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
+    for (int i = 0; i < MAX_PROCESS_MEM_ALLOCS; ++i) {
+        if (proc->mem_allocs[i].phys_base == NULL)
             return i;
     }
     return -STATUS_NO_MEMORY_ERROR;
