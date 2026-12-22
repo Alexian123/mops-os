@@ -5,18 +5,18 @@ struct interrupt_frame;
 
 typedef int (*int80h_command_func_t)(struct interrupt_frame *fp);
 
-enum int80h_command_id
+typedef enum int80h_command_id
 {
     CMD0_TEST               = 0,
-    CMD1_PUTS               = 1,
+    CMD1_PROC_EXEC          = 1,
     CMD2_GETC               = 2,
     CMD3_PUTC               = 3,
     CMD4_MALLOC             = 4,
     CMD5_FREE               = 5
-};
+} int80h_cmd_id_t;
 
 void int80h_init(void);
 int int80h_handle_command(int cmd, struct interrupt_frame *fp);
-void int80h_register_command(int cmd_id, int80h_command_func_t command);
+void int80h_register_command(int80h_cmd_id_t cmd_id, int80h_command_func_t command);
 
 #endif

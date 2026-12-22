@@ -4,6 +4,7 @@
 #include <types.h>
 
 struct keyboard_buffer;
+struct task;
 
 typedef struct process PROCESS;
 
@@ -15,6 +16,7 @@ int process_switch(PROCESS *proc);
 
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc);
 void* process_get_program_entry(PROCESS *proc);
+struct task* process_get_main_task(PROCESS *proc);
 
 void* process_malloc(PROCESS *proc, szt size);
 void process_free(PROCESS *proc, void *ptr);

@@ -20,6 +20,7 @@ void task_run_big_bang(void);
 int task_switch(TASK *task);
 int task_resume_current(void);
 void task_current_save_state(struct interrupt_frame *fp);
+void task_return_to_userspace(TASK *task);
 
 void* task_get_stack_element(TASK *task, int index);
 int task_copy_str_to_kernel(TASK *task, void *task_src, void *kernel_dst, int max);

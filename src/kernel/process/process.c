@@ -96,6 +96,11 @@ void* process_get_program_entry(PROCESS *proc) {
     return elf_get_program_entry(proc->elf);
 }
 
+struct task* process_get_main_task(PROCESS *proc) {
+    if (!proc) return NULL;
+    return proc->main;
+}
+
 void* process_malloc(PROCESS *proc, szt size) {
     if (!proc && size == 0) return NULL; 
 

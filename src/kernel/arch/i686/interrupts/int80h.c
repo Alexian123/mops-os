@@ -16,7 +16,7 @@ static int80h_command_func_t int80h_commands[MAX_INT80H_COMMANDS];
 
 // default int80h commands
 static int _int80h_cmd0_test(struct interrupt_frame *fp);
-static int _int80h_cmd1_puts(struct interrupt_frame *fp);
+static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp);
 static int _int80h_cmd2_getc(struct interrupt_frame *fp);
 static int _int80h_cmd3_putc(struct interrupt_frame *fp);
 static int _int80h_cmd4_malloc(struct interrupt_frame *fp);
@@ -25,7 +25,7 @@ static int _int80h_cmd5_free(struct interrupt_frame *fp);
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
     int80h_register_command(CMD0_TEST, _int80h_cmd0_test);
-    int80h_register_command(CMD1_PUTS, _int80h_cmd1_puts);
+    int80h_register_command(CMD1_PROC_EXEC, _int80h_cmd1_proc_exec);
     int80h_register_command(CMD2_GETC, _int80h_cmd2_getc);
     int80h_register_command(CMD3_PUTC, _int80h_cmd3_putc);
     int80h_register_command(CMD4_MALLOC, _int80h_cmd4_malloc);
@@ -43,7 +43,7 @@ int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
     return command(fp);
 }
 
-void int80h_register_command(int cmd_id, int80h_command_func_t command) {
+void int80h_register_command(int80h_cmd_id_t cmd_id, int80h_command_func_t command) {
     if (cmd_id < 0 || cmd_id >= MAX_INT80H_COMMANDS) {
         kernel_panic("Int80h command id out of bounds!");
     }
@@ -54,16 +54,29 @@ static int _int80h_cmd0_test(struct interrupt_frame *fp) {
     return STATUS_OK;
 }
 
-static int _int80h_cmd1_puts(struct interrupt_frame *fp) {
+static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
-    char *task_str = task_get_stack_element(crt, 0);
-    char buf[PAGING_PAGE_SIZE];
+    char *filename_user = task_get_stack_element(crt, 0);
+
+    char buf[PATH_MAX_LEN];
     memset(buf, 0, sizeof(buf));
-    int res = task_copy_str_to_kernel(crt, task_str, buf, sizeof(buf));
-    if (res == STATUS_OK) {
-        return vga_puts(buf);
+    
+    int res = task_copy_str_to_kernel(crt, filename_user, buf, sizeof(buf));
+    if (res != STATUS_OK) {
+        return -STATUS_IO_ERROR;
     }
-    return res;
+
+    PROCESS *proc = process_load(buf);
+    if (IS_ERR(proc)) {
+        return PTR_ERR(proc);
+    }
+    process_switch(proc);
+    
+    TASK *task = process_get_main_task(proc);
+    task_switch(task);
+    task_return_to_userspace(task);
+
+    return STATUS_OK; // should not happen, trust me bro
 }
 
 static int _int80h_cmd2_getc(struct interrupt_frame *fp) {

@@ -1,7 +1,7 @@
 #include <arch/i686/tasks/task.h>
+#include <arch/i686/common.h>
 #include <arch/i686/paging.h>
 #include <arch/i686/kernel_utils.h>
-#include <arch/i686/common.h>
 #include <arch/i686/interrupts/idt.h>
 
 #include <memory/kheap.h>
@@ -42,8 +42,8 @@ static struct task *task_head = NULL;   // linked list start
 static struct task *task_tail = NULL;   // linked list end
 
 extern void ASMCALL task_restore_gp_regs(struct registers *regs);
-extern void ASMCALL task_return(struct registers *regs);
 extern void ASMCALL task_set_user_segment_regs(void);
+extern void ASMCALL task_return(struct registers *regs);
 
 static int _task_init(struct task *task, PROCESS *proc) {
     if (!task) return -STATUS_INVALID_ARG_ERROR;
@@ -153,6 +153,11 @@ PAGING_4GB_DIR* task_get_page_dir(TASK *task) {
     return task->page_dir;
 }
 
+struct registers* task_get_registers(TASK *task) {
+    if (!task) return NULL;
+    return &task->regs;
+}
+
 void task_run_big_bang(void) {
     if (!crt_task || !task_head)
         kernel_panic("Big Bang: No task to run!");
@@ -178,6 +183,13 @@ void task_current_save_state(struct interrupt_frame *fp) {
         kernel_panic("No current task available to save the state!");
     }
     _task_save_state(crt_task, fp);
+}
+
+void task_return_to_userspace(TASK *task) {
+    if (!task) {
+        kernel_panic("No task provided for return to userspaces!");
+    }
+    task_return(&task->regs);
 }
 
 void* task_get_stack_element(TASK *task, int index) {
