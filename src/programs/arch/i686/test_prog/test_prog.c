@@ -16,9 +16,7 @@ int main(int argc, char **argv) {
     free(str);
     
     printf("Lu Lu Lu I have some apples, but from C!\n");
-    for (;;) {
-        int c = getchar();
-        putchar(c);
-    }
+
+    for (;;);
     return 0;
 }

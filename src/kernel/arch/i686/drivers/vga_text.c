@@ -4,7 +4,6 @@
 #include <status.h>
 
 #include <libk/string.h>
-#include <libk/stdlib.h>
 #include <libk/ctype.h>
 
 static volatile u8* const vga = (volatile u8*)VGA_ADDRESS;

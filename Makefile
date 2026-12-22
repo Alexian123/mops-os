@@ -24,6 +24,7 @@ raw: kernel bootloader libc32 programs32
 	dd if=/dev/zero bs=1048576 count=16 >> $(RAW_IMAGE)
 	pugfs_formatter 512 256 2 $(RAW_IMAGE) -f
 	pugfs_importer 512 $(RAW_IMAGE) $(PROGRAMS32_BUILD_DIR)/test_prog/test_prog.elf "0:/test_prog.elf"
+	pugfs_importer 512 $(RAW_IMAGE) $(PROGRAMS32_BUILD_DIR)/mojosh/mojosh.elf "0:/mojosh.elf"
 
 kernel: always
 	$(MAKE) -C $(KERNEL_SRC_DIR)

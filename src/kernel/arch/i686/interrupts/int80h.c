@@ -79,7 +79,7 @@ static int _int80h_cmd3_putc(struct interrupt_frame *fp) {
     if ((char)c == '\r') {
         vga_putc('\n');
     }
-    return STATUS_OK;
+    return c;
 }
 
 static int _int80h_cmd4_malloc(struct interrupt_frame *fp) {
@@ -94,5 +94,5 @@ static int _int80h_cmd5_free(struct interrupt_frame *fp) {
     void *ptr = task_get_stack_element(crt, 0); 
     PROCESS *proc = task_get_process(crt);
     process_free(proc, ptr);
-    return STATUS_OK;
+    return STATUS_OK;   // no return code expected
 }

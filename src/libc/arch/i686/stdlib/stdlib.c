@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <stdint.h>
 
 #define DIGIT_CHAR_TO_NUM(c)    ((c) - '0')
 #define DIGIT_NUM_TO_CHAR(n)    ((n) + '0')
@@ -15,19 +16,25 @@ void free(void *ptr) {
     _free(ptr);
 }
 
-int itoa(char *dest, int num) {
-    if (!dest) return -1;
+char* itoa(int num) {
+    char *dest = malloc(12); // sign + max 10 digits + null terminator
+    if (!dest) return NULL;
 
     if (num == 0) {
         dest[0] = '0';
         dest[1] = 0;
-        return 0;
+        return dest;
     }
 
+    char *ptr = dest;
+    int save_num = num;
     if (num < 0) {
-        dest[0] = '-';
-        ++dest;
-        num *= -1;
+        ptr[0] = '-';
+        ++ptr;
+        if (num == INT32_MIN) {
+            ++num;
+        }
+        num *= (-1);
     }
 
     int tmp = num;
@@ -38,12 +45,16 @@ int itoa(char *dest, int num) {
     }
 
     for (int i = digits - 1; i >= 0; --i) {
-        dest[i] = DIGIT_NUM_TO_CHAR(num % 10);
+        ptr[i] = DIGIT_NUM_TO_CHAR(num % 10);
         num /= 10;
     }
 
-    dest[digits] = 0;
-    return 0;
+    if (save_num == INT32_MIN) {
+        ptr[digits - 1] += 1;
+    }
+
+    ptr[digits] = 0;
+    return dest;
 }
 
 int atoi(const char *str) {
