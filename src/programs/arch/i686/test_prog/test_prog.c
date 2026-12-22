@@ -15,7 +15,16 @@ int main(int argc, char **argv) {
     }
     free(str);
     
-    printf("Lu Lu Lu I have some apples, but from C!\n");
+    char s[256] = "";
+    memset(s, 0, 256);
+    strncpy(s, "Lu Lu Lu I have some apples, but from C!\n", 256);
+
+    char *tok = strtok(s, " \n");
+    while (tok) {
+        printf("token: %s\n", tok);
+        tok = strtok(NULL, " \n");
+    }
+
 
     for (;;);
     return 0;

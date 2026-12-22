@@ -39,4 +39,6 @@ char* strnstr(const char *s1, const char *s2, size_t n); // checks the first n b
 char* strrstr(const char *s1, const char *s2); // reverse strstr
 char* strnrstr(const char *s1, const char *s2, size_t n); // reverse strnstr
 
+char *strtok(char *str, const char *delim);
+
 #endif

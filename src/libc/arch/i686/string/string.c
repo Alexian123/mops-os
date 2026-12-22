@@ -294,3 +294,70 @@ char* strnrstr(const char *s1, const char *s2, size_t n) {
     return (char *)last;
 }
 /* ------------------------------------------------------------------ */
+
+char *strtok(char *str, const char *delim) {
+    static char *next = NULL;
+
+    if (!delim || *delim == '\0')
+        return NULL;
+
+    // start a new string or continue with the previous one
+    if (str)
+        next = str;
+    else if (!next)
+        return NULL;
+
+    // skip leading delimiters
+    while (*next) {
+        const char *d = delim;
+        int is_delim = 0;
+
+        while (*d) {
+            if (*next == *d) {
+                is_delim = 1;
+                break;
+            }
+            ++d;
+        }
+
+        if (!is_delim)
+            break;
+
+        ++next;
+    }
+
+    // no more tokens
+    if (*next == '\0') {
+        next = NULL;
+        return NULL;
+    }
+
+    // beginning of the token
+    char *token = next;
+
+    // find the next delimiter or terminator
+    while (*next) {
+        const char *d = delim;
+        int is_delim = 0;
+
+        while (*d) {
+            if (*next == *d) {
+                is_delim = 1;
+                break;
+            }
+            ++d;
+        }
+
+        if (is_delim) {
+            *next = '\0';
+            ++next;
+            return token;
+        }
+
+        ++next;
+    }
+
+    // last token
+    next = NULL;
+    return token;
+}
