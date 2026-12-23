@@ -9,6 +9,11 @@
 int main(int argc, char **argv) {
     printf("Started mojosh.\n");
 
+    printf("Received %d cli args\n", argc);
+    for (int i = 0; i < argc; ++i) {
+        printf("arg%d = %s\n", i, argv[i]);
+    }
+
     char line_buf[LINE_BUFF_BYTES] = "";
     memset(line_buf, 0, sizeof(line_buf));
 
@@ -23,15 +28,12 @@ int main(int argc, char **argv) {
 
         int argc = 0;
         char **argv = parse_line(line_buf, LINE_BUFF_BYTES, &argc);
-        if (argv) {
-            for (int i = 0; i < argc; ++i) {
-                printf("arg[%d]=%s\n", i, argv[i]);
-            }
+        if (argv && *argv) {
+            char path[LINE_BUFF_BYTES + 3] = "0:/";
+            strcat(path, *argv);
+            res = exec(path, argc, argv);
         }
-
-        // char path[LINE_BUFF_BYTES + 3] = "0:/";
-        // strcat(path, line_buf);
-        // res = exec(path);
+        
     }
     return 0;
 }

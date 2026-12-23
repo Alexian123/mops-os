@@ -30,5 +30,6 @@ int paging_map_to(PAGING_4GB_DIR *dir, void *vaddr, void *phys, void *phys_end, 
 
 void* paging_align_address(void *addr);
 void* paging_align_address_to_lower_page(void *addr);
+void* paging_get_physical_address(PAGING_4GB_DIR *dir, void *vaddr);
 
 #endif

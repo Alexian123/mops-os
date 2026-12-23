@@ -20,6 +20,7 @@
 
 #define MAX_PROCESS_MEM_ALLOCS          2048
 #define MAX_PROCESSES                   64
+#define MAX_PROCESS_ARG_LEN             128         // bytes
 
 #define DISK_SECTOR_SIZE                512         // bytes
 

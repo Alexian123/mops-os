@@ -87,6 +87,11 @@ void ASMCALL kmain(void) {
     if (IS_ERR_OR_NULL(proc)) {
         kernel_panic("Failed to load shell process!");
     }
+
+    char **argv = process_malloc(proc, sizeof(char*) * 2);
+    argv[0] = process_malloc(proc, MAX_PROCESS_ARG_LEN);
+    strcpy(argv[0], "mojosh.elf");
+    process_set_args(proc, 1, argv);
     process_switch(proc);
 
     task_run_big_bang();

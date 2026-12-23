@@ -3,6 +3,7 @@
 #include <arch/i686/paging.h>
 #include <arch/i686/kernel_utils.h>
 #include <arch/i686/interrupts/idt.h>
+#include <arch/i686/paging.h>
 
 #include <memory/kheap.h>
 #include <process/process.h>
@@ -243,3 +244,45 @@ out:
     kfree(buf);
     return res;
 } 
+
+int task_copy_bytes_to_kernel(TASK *task, void *task_src, void *kernel_dst, int count) {
+    if (count <= 0 || count > PAGING_PAGE_SIZE)
+        return -STATUS_INVALID_ARG_ERROR;
+
+    void *buf = kzalloc(count);
+    if (!buf) return -STATUS_NO_MEMORY_ERROR;
+
+    int res = STATUS_OK;
+    u32 old_entry = paging_get(task->page_dir, buf);
+    if (old_entry == 0) {
+        res = -STATUS_IO_ERROR;
+        goto out;
+    }
+
+    res = paging_map_page(task->page_dir, buf, buf, PAGING_IS_WRITEABLE | PAGING_IS_PRESENT | PAGING_ACCESS_FROM_ALL);
+    if (res != STATUS_OK) {
+        res = -STATUS_IO_ERROR;
+        goto out;
+    }
+
+    paging_switch(task->page_dir);
+    memcpy(buf, task_src, count);
+    kernel_resume();
+
+    res = paging_set(task->page_dir, buf, old_entry);
+    if (res != STATUS_OK) {
+        res = -STATUS_IO_ERROR;
+        goto out;
+    }
+
+    memcpy(kernel_dst, buf, count);
+
+out:
+    kfree(buf);
+    return res;
+} 
+
+void* task_resolve_virtual_address(TASK *task, void *vaddr) {
+    if (!task || !vaddr) return NULL;
+    return paging_get_physical_address(task->page_dir, vaddr);
+}

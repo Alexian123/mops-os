@@ -10,7 +10,7 @@ _malloc:
 
     mov eax, [ebp + 8]
     push eax
-    mov eax, 4  ; cmd code 4 - malloc
+    mov eax, 5  ; cmd code 5 - malloc
     int 80h
     add esp, 4
 
@@ -25,7 +25,7 @@ _free:
 
     mov eax, [ebp + 8]
     push eax
-    mov eax, 5  ; cmd code 5 - free
+    mov eax, 6  ; cmd code 6 - free
     int 80h
     add esp, 4
 

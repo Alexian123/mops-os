@@ -6,6 +6,13 @@
 #define TEST_STR "Hello, World from user land!\n"
 
 int main(int argc, char **argv) {
+    printf("Started testprog\n");
+
+    printf("Received %d cli args\n", argc);
+    for (int i = 0; i < argc; ++i) {
+        printf("arg%d = %s\n", i, argv[i]);
+    }
+
     char *str = malloc(sizeof(TEST_STR));
     if (!str) {
         printf("No memory for malloc!\n");

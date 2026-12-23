@@ -10,7 +10,7 @@ _putchar:
 
     mov eax, [ebp + 8]
     push eax
-    mov eax, 3  ; cmd code 3 - putc
+    mov eax, 4  ; cmd code 4 - putc
     int 80h
     add esp, 4
 
@@ -20,7 +20,7 @@ _putchar:
 ; int _getchar(void)
 global _getchar
 _getchar:
-    mov eax, 2  ; cmd code 2 - getc
+    mov eax, 3  ; cmd code 3 - getc
     int 80h
     cmp eax, 0
     je _getchar

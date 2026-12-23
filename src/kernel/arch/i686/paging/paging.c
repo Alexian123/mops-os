@@ -147,3 +147,10 @@ void* paging_align_address_to_lower_page(void *addr) {
     uaddr -= (uaddr % PAGING_PAGE_SIZE);
     return (void*)uaddr;
 }
+
+void* paging_get_physical_address(PAGING_4GB_DIR *dir, void *vaddr) {
+    if (!vaddr) return NULL;
+    void* vaddr_new = (void*) paging_align_address_to_lower_page(vaddr);
+    void* difference = (void*)((uint32_t) vaddr - (uint32_t) vaddr_new);
+    return (void*)((paging_get(dir, vaddr_new) & 0xfffff000) + difference);
+}

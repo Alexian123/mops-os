@@ -7,12 +7,13 @@ typedef int (*int80h_command_func_t)(struct interrupt_frame *fp);
 
 typedef enum int80h_command_id
 {
-    CMD0_TEST               = 0,
+    CMD0_PROC_EXIT          = 0,
     CMD1_PROC_EXEC          = 1,
-    CMD2_GETC               = 2,
-    CMD3_PUTC               = 3,
-    CMD4_MALLOC             = 4,
-    CMD5_FREE               = 5
+    CMD2_PROC_GET_ARGS      = 2,
+    CMD3_GETC               = 3,
+    CMD4_PUTC               = 4,
+    CMD5_MALLOC             = 5,
+    CMD6_FREE               = 6
 } int80h_cmd_id_t;
 
 void int80h_init(void);

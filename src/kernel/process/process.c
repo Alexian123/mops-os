@@ -10,6 +10,7 @@
 #include <fs/file.h>
 #include <status.h>
 #include <types.h>
+#include <config.h>
 
 #include <libk/string.h>
 
@@ -23,12 +24,19 @@ struct process_alloc
     void *phys_end;
 };
 
+struct process_args
+{
+    int argc;
+    char **argv;
+};
+
 struct process
 {
     u32 pid;
     char name[PATH_MAX_LEN];
     TASK *main;
     struct process_alloc mem_allocs[MAX_PROCESS_MEM_ALLOCS];
+    struct process_args args;
 
     u8 filetype;
     union 
@@ -57,15 +65,20 @@ static int _process_find_free_slot(void);
 static int _process_find_free_mem_alloc_slot(struct process *proc);
 
 PROCESS* process_load(const char *filename) {
+    if (!filename)
+        return ERR_PTR(-STATUS_INVALID_ARG_ERROR);
+
     int slot = _process_find_free_slot();
     if (slot < 0) {
         return ERR_PTR(-STATUS_NO_MEMORY_ERROR);
     }
+    
     PROCESS *proc = NULL;
     int res = _process_load_for_slot(filename, &proc, slot);
     if (res != STATUS_OK) {
         return ERR_PTR(res);
-    } 
+    }
+
     return proc;
 }
 
@@ -99,6 +112,23 @@ void* process_get_program_entry(PROCESS *proc) {
 struct task* process_get_main_task(PROCESS *proc) {
     if (!proc) return NULL;
     return proc->main;
+}
+
+void process_set_args(PROCESS *proc, int argc, char **argv) {
+    if (!proc || argc < 1 || !argv || !*argv)
+        return;
+    proc->args.argc = argc;
+    proc->args.argv = argv;
+}
+
+int process_get_argc(PROCESS *proc) {
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
+    return proc->args.argc;
+}
+
+char** process_get_argv(PROCESS *proc) {
+    if (!proc) return NULL;
+    return proc->args.argv;
 }
 
 void* process_malloc(PROCESS *proc, szt size) {
