@@ -2,6 +2,8 @@
 #include <string.h>
 #include <mopstd.h>
 
+#include "parser.h"
+
 #define LINE_BUFF_BYTES 1024
 
 int main(int argc, char **argv) {
@@ -19,9 +21,17 @@ int main(int argc, char **argv) {
         gets(line_buf, LINE_BUFF_BYTES);
         printf("\n");
 
-        char path[LINE_BUFF_BYTES + 3] = "0:/";
-        strcat(path, line_buf);
-        res = exec(path);
+        int argc = 0;
+        char **argv = parse_line(line_buf, LINE_BUFF_BYTES, &argc);
+        if (argv) {
+            for (int i = 0; i < argc; ++i) {
+                printf("arg[%d]=%s\n", i, argv[i]);
+            }
+        }
+
+        // char path[LINE_BUFF_BYTES + 3] = "0:/";
+        // strcat(path, line_buf);
+        // res = exec(path);
     }
     return 0;
 }
