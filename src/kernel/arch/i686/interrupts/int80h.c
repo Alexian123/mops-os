@@ -23,6 +23,8 @@ static int _int80h_cmd3_getc(struct interrupt_frame *fp);
 static int _int80h_cmd4_putc(struct interrupt_frame *fp);
 static int _int80h_cmd5_malloc(struct interrupt_frame *fp);
 static int _int80h_cmd6_free(struct interrupt_frame *fp);
+static int _int80h_cmd7_proc_get_child_state(struct interrupt_frame *fp);
+static int _int80h_cmd8_proc_get_child_exit_code(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
@@ -33,6 +35,8 @@ void int80h_init(void) {
     int80h_register_command(CMD4_PUTC, _int80h_cmd4_putc);
     int80h_register_command(CMD5_MALLOC, _int80h_cmd5_malloc);
     int80h_register_command(CMD6_FREE, _int80h_cmd6_free);
+    int80h_register_command(CMD7_PROC_GET_CHILD_STATE, _int80h_cmd7_proc_get_child_state);
+    int80h_register_command(CMD8_PROC_GET_CHILD_EXIT_CODE, _int80h_cmd8_proc_get_child_exit_code);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -54,7 +58,21 @@ void int80h_register_command(int80h_cmd_id_t cmd_id, int80h_command_func_t comma
 }
 
 static int _int80h_cmd0_proc_exit(struct interrupt_frame *fp) {
-    return STATUS_OK;
+    TASK *crt = task_get_current();
+    PROCESS *proc = task_get_process(crt);
+    PROCESS *parent = process_get_parent(proc);
+    
+    // kill process
+    process_terminate(proc);
+
+    // notify parent of termination
+    int code = (int)task_get_stack_element(crt, 0);
+    process_notify_child_terminated(parent, code);
+
+    // continue with another task
+    task_run_next();
+
+    return STATUS_OK; // should not reach this
 }
 
 static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
@@ -84,7 +102,8 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
         return -STATUS_IO_ERROR;
     }
 
-    PROCESS *proc = process_load(buf);
+    PROCESS *parent = task_get_process(crt);
+    PROCESS *proc = process_load(buf, parent);
     if (IS_ERR(proc)) {
         kfree(argv_user_ptrs);
         return PTR_ERR(proc);
@@ -118,12 +137,14 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
     kfree(argv_user_ptrs); // no longer needed
     process_set_args(proc, argc, argv);
 
+    // notify parent that child is about to start
+    process_notify_child_started(parent);
 
     TASK *task = process_get_main_task(proc);
     task_switch(task);
     task_return_to_userspace(task);
 
-    return STATUS_OK; // should not happen, trust me bro
+    return 0; // should not happen, trust me bro
 
 argv_copy_error:
     for (int j = 0; j < i; ++j)
@@ -173,4 +194,17 @@ static int _int80h_cmd6_free(struct interrupt_frame *fp) {
     PROCESS *proc = task_get_process(crt);
     process_free(proc, ptr);
     return STATUS_OK;   // no return code expected
+}
+
+static int _int80h_cmd7_proc_get_child_state(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    PROCESS *proc = task_get_process(crt);
+    return process_get_child_state(proc);
+}
+
+static int _int80h_cmd8_proc_get_child_exit_code(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    PROCESS *proc = task_get_process(crt);
+    process_reset_child_state(proc);    // sets child state to childless
+    return process_get_child_exit_code(proc);
 }

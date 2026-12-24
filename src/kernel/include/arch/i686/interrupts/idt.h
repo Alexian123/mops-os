@@ -4,7 +4,7 @@
 #include <arch/i686/common.h>
 #include <types.h>
 
-typedef void (*interrupt_callback_func_t)(void);
+typedef void (*interrupt_callback_func_t)(int);
 
 struct interrupt_frame
 {

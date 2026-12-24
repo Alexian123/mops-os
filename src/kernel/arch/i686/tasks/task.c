@@ -166,6 +166,14 @@ void task_run_big_bang(void) {
     task_return(&task_head->regs);
 }
 
+void task_run_next(void) {
+    TASK *next = task_get_next();
+    if (!next)
+        kernel_panic("No task to run next!");
+    task_switch(next);
+    task_return(&next->regs);
+}
+
 int task_switch(TASK *task) {
     if (!task) return -STATUS_INVALID_ARG_ERROR;
     if (!task->page_dir) return -STATUS_UNSUPPORTED_ERROR;

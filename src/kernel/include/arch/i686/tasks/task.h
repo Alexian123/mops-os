@@ -17,6 +17,7 @@ struct process* task_get_process(TASK *task);
 struct paging_4gb_directory* task_get_page_dir(TASK *task);
 
 void task_run_big_bang(void);
+void task_run_next(void);
 int task_switch(TASK *task);
 int task_resume_current(void);
 void task_current_save_state(struct interrupt_frame *fp);

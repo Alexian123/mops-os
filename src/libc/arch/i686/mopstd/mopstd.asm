@@ -18,3 +18,42 @@ _exec:
 
     pop ebp
     ret
+
+; int _get_child_state(void)
+global _get_child_state
+_get_child_state:
+    push ebp
+    mov ebp, esp
+
+    mov eax, 7              ; cmd code 7 - proc_get_child_state
+    int 80h
+
+    pop ebp
+    ret
+    
+; int _get_child_exit_code(void)
+global _get_child_exit_code
+_get_child_exit_code:
+    push ebp
+    mov ebp, esp
+
+    mov eax, 8              ; cmd code 8 - proc_get_child_exit_code
+    int 80h
+
+    pop ebp
+    ret
+
+; void _exit(int status)
+global _exit
+_exit:
+    push ebp
+    mov ebp, esp
+
+    push DWORD [ebp + 8]
+    mov eax, 0  ; cmd code 0 - proc_exit
+    int 80h
+    ; should not reach this
+    add esp, 4
+
+    pop ebp
+    ret

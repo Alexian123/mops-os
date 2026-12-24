@@ -83,7 +83,7 @@ void ASMCALL kmain(void) {
     // init keyboard drivers
     keyboard_init();
 
-    PROCESS *proc = process_load("0:/mojosh.elf");
+    PROCESS *proc = process_load("0:/mojosh.elf", NULL);
     if (IS_ERR_OR_NULL(proc)) {
         kernel_panic("Failed to load shell process!");
     }

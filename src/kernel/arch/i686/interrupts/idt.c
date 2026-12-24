@@ -5,6 +5,7 @@
 #include <arch/i686/tasks/task.h>
 #include <arch/i686/interrupts/int80h.h>
 
+#include <process/process.h>
 #include <config.h>
 #include <status.h>
 
@@ -83,6 +84,21 @@ static void _idt_set(int interrupt, void *addr) {
     }
 }
 
+static void _idt_exception_callback(int interrupt) {
+    TASK *crt = task_get_current();
+    PROCESS *proc = task_get_process(crt);
+    PROCESS *parent = process_get_parent(proc);
+    
+    // kill process
+    process_terminate(proc);
+
+    // notify parent of termination
+    process_notify_child_exception(parent, interrupt); // ret code will be exception number (>0)
+
+    // run something else
+    task_run_next();
+}
+
 void ASMCALL general_interrupt_handler(int interrupt, struct interrupt_frame *fp) {
     kernel_resume();
 
@@ -93,7 +109,7 @@ void ASMCALL general_interrupt_handler(int interrupt, struct interrupt_frame *fp
     interrupt_callback_func_t callback = callbacks[interrupt];
     if (callback) {
         task_current_save_state(fp);
-        callback();
+        callback(interrupt);
     } else if (interrupt < CPU_EXCEPTIONS) {
         // default exception behaviour
         kernel_panic("Unhandled CPU Exception: %s (%d)", exceptions[interrupt], interrupt);
@@ -125,6 +141,11 @@ void idt_init(void) {
 
     // lidt
     idt_load(&idt_descriptor);
+
+    // register exception callback
+    for (int i = 0; i < CPU_EXCEPTIONS; ++i) {
+        idt_set_callback(i, _idt_exception_callback);
+    }
 
     // register int80h commands
     int80h_init();

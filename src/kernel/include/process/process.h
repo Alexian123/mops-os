@@ -8,11 +8,22 @@ struct task;
 
 typedef struct process PROCESS;
 
-PROCESS* process_load(const char *filename);
+enum process_child_state
+{
+    CHILD_STATE_INVALID = 0,          // process is invalid
+    CHILD_STATE_CHILDFREE = 1,        // process has no child
+    CHILD_STATE_RUNNING = 2,          // process has child and it is running
+    CHILD_STATE_TERMINATED = 3,       // process has child and it terminated
+    CHILD_STATE_EXCEPTION = 4         // process has child and it terminated with exception
+};
+
+PROCESS* process_load(const char *filename, PROCESS *parent);
 PROCESS* process_get_current(void);
 PROCESS* process_get(int pid);
+PROCESS* process_get_parent(PROCESS *proc);
 
 int process_switch(PROCESS *proc);
+int process_terminate(PROCESS *proc);
 
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc);
 void* process_get_program_entry(PROCESS *proc);
@@ -24,5 +35,12 @@ char** process_get_argv(PROCESS *proc);
 
 void* process_malloc(PROCESS *proc, szt size);
 void process_free(PROCESS *proc, void *ptr);
+
+enum process_child_state process_get_child_state(PROCESS *proc);
+void process_notify_child_started(PROCESS *proc);
+void process_notify_child_terminated(PROCESS *proc, int exit_code);
+void process_notify_child_exception(PROCESS *proc, int exception_no);
+void process_reset_child_state(PROCESS *proc);
+int process_get_child_exit_code(PROCESS *proc);
 
 #endif

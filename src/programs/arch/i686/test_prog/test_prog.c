@@ -32,7 +32,5 @@ int main(int argc, char **argv) {
         tok = strtok(NULL, " \n");
     }
 
-
-    for (;;);
     return 0;
 }

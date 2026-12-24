@@ -9,11 +9,6 @@
 int main(int argc, char **argv) {
     printf("Started mojosh.\n");
 
-    printf("Received %d cli args\n", argc);
-    for (int i = 0; i < argc; ++i) {
-        printf("arg%d = %s\n", i, argv[i]);
-    }
-
     char line_buf[LINE_BUFF_BYTES] = "";
     memset(line_buf, 0, sizeof(line_buf));
 
@@ -33,7 +28,6 @@ int main(int argc, char **argv) {
             strcat(path, *argv);
             res = exec(path, argc, argv);
         }
-        
     }
     return 0;
 }

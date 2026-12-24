@@ -36,7 +36,7 @@ static struct keyboard ps2_kbd;
 
 static int _ps2_keyboard_init_func(void);
 static u8 _ps2_keyboard_parse_scan_code(u8 scan_code);
-static void _ps2_keyboard_interrupt_handler(void);
+static void _ps2_keyboard_interrupt_handler(int interrupt);
 
 struct keyboard* ps2_keyboard_init(void) {
     memset(&ps2_kbd, 0, sizeof(ps2_kbd));
@@ -62,7 +62,7 @@ static u8 _ps2_keyboard_parse_scan_code(u8 scan_code) {
     return c;
 }
 
-static void _ps2_keyboard_interrupt_handler(void) {
+static void _ps2_keyboard_interrupt_handler(int interrupt) {
     kernel_resume(); // switch to kernel page
 
     u8 scan_code = inb(PS2_DATA_PORT);

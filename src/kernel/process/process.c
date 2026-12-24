@@ -38,6 +38,11 @@ struct process
     struct process_alloc mem_allocs[MAX_PROCESS_MEM_ALLOCS];
     struct process_args args;
 
+    struct process *parent;                     // NULL only for first process creted by kernel
+    enum process_child_state child_state;       // 1 child policy iykyk
+    int child_exit_code;                        // return code of child process, only valid if child_state is 3 or 4
+                                                // if child_state is 4, the code represents the exception number
+
     u8 filetype;
     union 
     {
@@ -63,10 +68,14 @@ static int _process_load_elf(const char *filename, struct process *proc);
 static int _process_load_for_slot(const char *filename, struct process **proc, int slot);
 static int _process_find_free_slot(void);
 static int _process_find_free_mem_alloc_slot(struct process *proc);
+static int _process_free_mem_allocs(struct process *proc);
+static int _process_free_data(struct process *proc);
 
-PROCESS* process_load(const char *filename) {
+PROCESS* process_load(const char *filename, PROCESS *parent) {
     if (!filename)
         return ERR_PTR(-STATUS_INVALID_ARG_ERROR);
+    if (crt_proc && !parent)
+        kernel_panic("Non-first process must have a parent!");
 
     int slot = _process_find_free_slot();
     if (slot < 0) {
@@ -78,7 +87,8 @@ PROCESS* process_load(const char *filename) {
     if (res != STATUS_OK) {
         return ERR_PTR(res);
     }
-
+    
+    proc->parent = parent;
     return proc;
 }
 
@@ -92,9 +102,47 @@ PROCESS* process_get(int pid) {
     return procs_arr[pid];
 }
 
+PROCESS* process_get_parent(PROCESS *proc) {
+    if (!proc) return NULL;
+    return proc->parent;
+}
+
 int process_switch(PROCESS *proc) {
     // TODO: save current process state
     crt_proc = proc;
+    return STATUS_OK;
+}
+
+int process_terminate(PROCESS *proc) {
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
+
+    int res = _process_free_mem_allocs(proc);
+    if (res != STATUS_OK) {
+        return res;
+    }
+
+    res = _process_free_data(proc);
+    if (res != STATUS_OK) {
+        return res;
+    }
+
+    kfree(proc->stack);
+    task_destroy(proc->main);
+
+    if (proc->pid < 0 || proc->pid >= MAX_PROCESSES)
+        return -STATUS_INVALID_ARG_ERROR;
+    procs_arr[proc->pid] = NULL;
+
+    if (crt_proc == proc) {
+        for (int i = 0; i < MAX_PROCESSES; ++i) {
+            if (procs_arr[i]) {
+                return process_switch(procs_arr[i]);
+            }
+        }
+        kernel_panic("No process left to switch to!");
+    }
+
+    kfree(proc);
     return STATUS_OK;
 }
 
@@ -184,6 +232,38 @@ void process_free(PROCESS *proc, void *ptr) {
             kfree(ptr);
         }
     }
+}
+
+enum process_child_state process_get_child_state(PROCESS *proc) {
+    if (!proc) return CHILD_STATE_INVALID;
+    return proc->child_state;
+}
+
+void process_notify_child_started(PROCESS *proc) {
+    if (!proc) return;
+    proc->child_state = CHILD_STATE_RUNNING;
+}
+
+void process_notify_child_terminated(PROCESS *proc, int exit_code) {
+    if (!proc) return;
+    proc->child_state = CHILD_STATE_TERMINATED;
+    proc->child_exit_code = exit_code;
+}
+
+void process_notify_child_exception(PROCESS *proc, int exception_no) {
+    if (!proc) return;
+    proc->child_state = CHILD_STATE_EXCEPTION;
+    proc->child_exit_code = exception_no;
+}
+
+void process_reset_child_state(PROCESS *proc) {
+    if (!proc) return;
+    proc->child_state = CHILD_STATE_CHILDFREE;
+}
+
+int process_get_child_exit_code(PROCESS *proc) {
+    if (!proc) return 0;
+    return proc->child_exit_code;
 }
 
 static void _process_init(struct process *proc) {
@@ -419,4 +499,37 @@ static int _process_find_free_mem_alloc_slot(struct process *proc) {
             return i;
     }
     return -STATUS_NO_MEMORY_ERROR;
+}
+
+static int _process_free_mem_allocs(struct process *proc) {
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
+    for (int i = 0; i < MAX_PROCESS_MEM_ALLOCS; ++i) {
+        if (proc->mem_allocs[i].phys_base != NULL) {
+            process_free(proc, proc->mem_allocs[i].phys_base);
+        }
+    }
+    return STATUS_OK;
+}
+
+static int _process_free_data(struct process *proc) {
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
+
+    int res = STATUS_OK;
+    switch (proc->filetype) {
+        case EXEC_FILE_TYPE_ELF:
+            elf_free(proc->elf);
+            break;
+
+        case EXEC_FILE_TYPE_BINARY:
+            kfree(proc->ptr);
+            break;
+
+        case EXEC_FILE_TYPE_INVALID:
+            return -STATUS_INVALID_ARG_ERROR;
+
+        default:
+            return -STATUS_UNSUPPORTED_ERROR;
+    }
+
+    return res;
 }
