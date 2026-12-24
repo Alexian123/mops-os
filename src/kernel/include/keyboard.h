@@ -26,18 +26,15 @@ struct keyboard_buffer
     char buffer[KEYBOARD_BUFFER_SIZE];
     int tail;
     int head;
-    int shift;
-    int ctrl;
-    int alt;
-    int caps;
 };
 
 void keyboard_init(void);
 int keyboard_add(struct keyboard *kbd);
 
+void keyboard_update_modifiers(kbd_mod_t mod, int pressed);
+
 int keyboard_push(char c);
 int keyboard_pop(char *out_c);
 int keyboard_backspace(void);
-void keyboard_update_modifiers(kbd_mod_t mod, int pressed);
 
 #endif
