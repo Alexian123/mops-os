@@ -27,6 +27,8 @@ int main(int argc, char **argv) {
             char path[LINE_BUFF_BYTES + 3] = "0:/";
             strcat(path, *argv);
             res = exec(path, argc, argv);
+        } else {
+            res = -1;
         }
     }
     return 0;

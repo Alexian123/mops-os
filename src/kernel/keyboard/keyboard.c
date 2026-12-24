@@ -7,6 +7,16 @@
 #include <types.h>
 #include <status.h>
 
+#include <libk/ctype.h>
+
+static const char SHIFT_MAP[] = {
+    ['1'] = '!', ['2'] = '@', ['3'] = '#', ['4'] = '$',
+    ['5'] = '%', ['6'] = '^', ['7'] = '&', ['8'] = '*',
+    ['9'] = '(', ['0'] = ')', ['-'] = '_', ['='] = '+',
+    ['`'] = '~', ['['] = '{', [']'] = '}', ['\\'] = '|',
+    [';'] = ':', ['\''] = '"', [','] = '<', ['.'] = '>', ['/'] = '?'
+};
+
 static struct keyboard *kbd_list_head = NULL;
 static struct keyboard *kbd_list_tail = NULL;
 
@@ -43,6 +53,15 @@ int keyboard_push(char c) {
     int real_index = _keyboard_get_tail_index(kbd_buf);
     if (real_index < 0 || real_index >= KEYBOARD_BUFFER_SIZE) 
         return -STATUS_UNKNOWN_ERROR;
+
+    if (isalpha(c)) {
+        c = tolower(c);
+        if (kbd_buf->shift ^ kbd_buf->caps) {
+            c = toupper(c);
+        }
+    } else if (kbd_buf->shift && SHIFT_MAP[(int)c]) {
+        c = SHIFT_MAP[(int)c];
+    }
 
     kbd_buf->buffer[real_index] = c;
     kbd_buf->tail++;
@@ -94,6 +113,37 @@ int keyboard_backspace(void) {
 
     kbd_buf->buffer[real_index] = 0;
     return STATUS_OK;
+}
+
+void keyboard_update_modifiers(kbd_mod_t mod, int pressed) {
+    PROCESS *proc = process_get_current();
+    if (!proc) return;
+
+    struct keyboard_buffer* kbd_buf = process_get_keyboard_buffer(proc);
+    if (!kbd_buf) return;
+
+    switch (mod) {
+        case KBD_MOD_SHIFT:
+            kbd_buf->shift = pressed;
+            break;
+
+        case KBD_MOD_CTRL:
+            kbd_buf->ctrl = pressed;
+            break;
+
+        case KBD_MOD_ALT:
+            kbd_buf->alt = pressed;
+            break;
+
+        case KBD_MOD_CAPSLOCK:
+            if (pressed) {
+                kbd_buf->caps = !kbd_buf->caps; // toggle on press
+            }
+            break;
+
+        default:
+            break;
+    }
 }
 
 static int _keyboard_get_tail_index(struct keyboard_buffer *buf) {
