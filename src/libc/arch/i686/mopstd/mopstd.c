@@ -10,6 +10,8 @@ extern int _exec(const char *filename, int argc, char **argv, int run_in_backgro
 extern int _get_child_state(void);
 extern int _get_child_exit_code(void);
 extern void _exit(int status);
+extern int _proc_list(unsigned int *pid_out, int max);
+extern int _proc_get_name(unsigned int pid, char *name_out, int max_len);
 
 int exec(const char *filename, int argc, char **argv, int run_in_background) {
     if (!filename || argc < 1 || !argv || !*argv) return -1;
@@ -50,3 +52,14 @@ int exec(const char *filename, int argc, char **argv, int run_in_background) {
 void exit(int status) {
     _exit(status);
 }
+
+int proc_list(unsigned int *pid_out, int max) {
+    if (!pid_out || max <= 0)
+        return -1;
+    return _proc_list(pid_out, max);
+}
+
+int proc_get_name(unsigned int pid, char *name_out, int max_len) {
+    if (!name_out || max_len <= 0) return -1;
+    return _proc_get_name(pid, name_out, max_len);
+}  

@@ -5,11 +5,14 @@
 #include "parser.h"
 
 #define LINE_BUFF_BYTES 1024
+#define PROCS_LIST_MAX 16
 
 int main(int argc, char **argv) {
     printf("Started mojosh.\n");
 
     char line_buf[LINE_BUFF_BYTES] = "";
+    unsigned int pid_list[PROCS_LIST_MAX];
+    char proc_name[LINE_BUFF_BYTES] = "";
 
     int res = 0;
     for (;;) {
@@ -36,6 +39,19 @@ int main(int argc, char **argv) {
             strcpy(line_buf, "0:/");
             strcat(line_buf, argv[1]);
             res = exec(line_buf, argc - 1, argv + 1, 1);
+        } else if (strcmp(*argv, "ps") == 0) {
+            memset(pid_list, 0, PROCS_LIST_MAX);
+            res = proc_list(pid_list, PROCS_LIST_MAX);
+            if (res < 0) continue;
+            printf("pid\tname\n");
+            int get_name_res = 0;
+            for (int i = 0; i < res; ++i) {
+                memset(proc_name, 0, sizeof(proc_name));
+                get_name_res = proc_get_name(pid_list[i], proc_name, sizeof(proc_name));
+                if (get_name_res < 0) break;
+                printf("%d\t%s\n", pid_list[i], proc_name);
+            }
+            res = get_name_res;
         } else {
             res = -1;
             printf("Unknown command: %s\n", line_buf);

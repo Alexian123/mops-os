@@ -160,6 +160,11 @@ struct task* process_get_main_task(PROCESS *proc) {
     return proc->main;
 }
 
+const char* process_get_name(PROCESS *proc) {
+    if (!proc) return NULL;
+    return proc->name;
+}
+
 void process_set_args(PROCESS *proc, int argc, char **argv) {
     if (!proc || argc < 1 || !argv || !*argv)
         return;
@@ -262,6 +267,20 @@ void process_reset_child_state(PROCESS *proc) {
 int process_get_child_exit_code(PROCESS *proc) {
     if (!proc) return 0;
     return proc->child_exit_code;
+}
+
+int process_list(u32 *list_out, int max) {
+    if (!list_out) return -STATUS_INVALID_ARG_ERROR;
+    if (max <= 0 || max > MAX_PROCESSES) return -STATUS_INVALID_ARG_ERROR;
+    int count = 0;
+    for (int i = 0; i < max; ++i) {
+        if (procs_arr[i]) {
+            *list_out = procs_arr[i]->pid;
+            ++list_out;
+            ++count;
+        }
+    }
+    return count;
 }
 
 static void _process_init(struct process *proc) {

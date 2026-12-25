@@ -58,3 +58,34 @@ _exit:
 
     pop ebp
     ret
+
+; int _proc_list(unsigned int *pid_out, int max)
+global _proc_list
+_proc_list:
+    push ebp
+    mov ebp, esp
+
+    push DWORD [ebp + 12]
+    push DWORD [ebp + 8]
+    mov eax, 9  ; cmd code 9 - proc_list
+    int 80h
+    add esp, 8
+
+    pop ebp
+    ret
+
+; int _proc_get_name(unsigned int pid, char *name_out, int max_len)
+global _proc_get_name
+_proc_get_name:
+    push ebp
+    mov ebp, esp
+
+    push DWORD [ebp + 16]
+    push DWORD [ebp + 12]
+    push DWORD [ebp + 8]
+    mov eax, 10  ; cmd code 10 - proc_get_name
+    int 80h
+    add esp, 12
+
+    pop ebp
+    ret

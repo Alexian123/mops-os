@@ -28,6 +28,7 @@ int process_terminate(PROCESS *proc);
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc);
 void* process_get_program_entry(PROCESS *proc);
 struct task* process_get_main_task(PROCESS *proc);
+const char* process_get_name(PROCESS *proc);
 
 void process_set_args(PROCESS *proc, int argc, char **argv);
 int process_get_argc(PROCESS *proc);
@@ -42,5 +43,6 @@ void process_notify_child_terminated(PROCESS *proc, int exit_code);
 void process_notify_child_exception(PROCESS *proc, int exception_no);
 void process_reset_child_state(PROCESS *proc);
 int process_get_child_exit_code(PROCESS *proc);
+int process_list(u32 *list_out, int max);
 
 #endif

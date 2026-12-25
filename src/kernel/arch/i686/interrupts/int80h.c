@@ -25,6 +25,8 @@ static int _int80h_cmd5_malloc(struct interrupt_frame *fp);
 static int _int80h_cmd6_free(struct interrupt_frame *fp);
 static int _int80h_cmd7_proc_get_child_state(struct interrupt_frame *fp);
 static int _int80h_cmd8_proc_get_child_exit_code(struct interrupt_frame *fp);
+static int _int80h_cmd9_proc_list(struct interrupt_frame *fp);
+static int _int80h_cmd9_proc_get_name(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
@@ -37,6 +39,8 @@ void int80h_init(void) {
     int80h_register_command(CMD6_FREE, _int80h_cmd6_free);
     int80h_register_command(CMD7_PROC_GET_CHILD_STATE, _int80h_cmd7_proc_get_child_state);
     int80h_register_command(CMD8_PROC_GET_CHILD_EXIT_CODE, _int80h_cmd8_proc_get_child_exit_code);
+    int80h_register_command(CMD9_PROC_LIST, _int80h_cmd9_proc_list);
+    int80h_register_command(CMD10_PROC_GET_NAME, _int80h_cmd9_proc_get_name);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -212,4 +216,28 @@ static int _int80h_cmd8_proc_get_child_exit_code(struct interrupt_frame *fp) {
     PROCESS *proc = task_get_process(crt);
     process_reset_child_state(proc);    // sets child state to childless
     return process_get_child_exit_code(proc);
+}
+
+static int _int80h_cmd9_proc_list(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    void *list_out_user = task_get_stack_element(crt, 0);
+    int list_max = (int)task_get_stack_element(crt, 1);  
+    if (list_max <= 0) return -STATUS_INVALID_ARG_ERROR;
+    u32 *list_out_phys = (u32*)task_resolve_virtual_address(crt, list_out_user);
+    return process_list(list_out_phys, list_max);
+}
+
+static int _int80h_cmd9_proc_get_name(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    u32 pid = (u32) task_get_stack_element(crt, 0);
+    PROCESS *proc = process_get((int)pid);
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
+
+    void *name_out_user = task_get_stack_element(crt, 1);
+    int name_max = (int)task_get_stack_element(crt, 2);
+    if (name_max <= 0) return -STATUS_INVALID_ARG_ERROR;
+    
+    char *name_out_phys = (char*)task_resolve_virtual_address(crt, name_out_user);
+    strncpy(name_out_phys, process_get_name(proc), name_max);
+    return STATUS_OK;
 }

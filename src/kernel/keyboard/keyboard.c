@@ -92,6 +92,14 @@ int keyboard_push(char c) {
 
     if (isalpha(c)) {
         c = tolower(c);
+
+        // kill crt process
+        // if (c == 'c' && mods.ctrl) {
+        //     process_notify_child_terminated(process_get_parent(proc), -10);
+        //     process_terminate(proc);
+        //     task_run_next();
+        // }
+
         if (mods.shift ^ mods.caps) {
             c = toupper(c);
         }
