@@ -1,52 +1,32 @@
 section .asm
 
-; extern void ASMCALL task_restore_gp_regs(struct registers *regs)
-global task_restore_gp_regs
-task_restore_gp_regs:
-    push ebp
-    mov ebp, esp
-
-    mov ebx, [ebp + 8]
-    mov edi, [ebx]
-    mov esi, [ebx + 4]
-    mov ebp, [ebx + 8]
-    mov edx, [ebx + 16]
-    mov ecx, [ebx + 20]
-    mov eax, [ebx + 24]
-    mov ebx, [ebx + 12]
-
-    pop ebp
-    ret
-
 ; extern void ASMCALL task_return(struct registers *regs)
 global task_return
 task_return:
-    mov ebp, esp
-    
-    mov ebx, [ebp + 4]      ; regs struct base
-    push DWORD [ebx + 44]   ; push ds/ss
-    push DWORD [ebx + 40]   ; push esp
-    
-    ; push the flags
-    pushf
-    pop eax
-    or eax, 0x200
-    push eax
+    mov eax, [esp + 4]
 
-    push DWORD [ebx + 32]   ; push cs
-    push DWORD [ebx + 28]   ; push ip
+    ; Build the privilege-transition IRET frame.
+    push DWORD [eax + 44] ; SS
+    push DWORD [eax + 40] ; ESP
+    push DWORD [eax + 36] ; EFLAGS
+    push DWORD [eax + 32] ; CS
+    push DWORD [eax + 28] ; EIP
 
-    ; setup segment registers
-    mov ax, [ebx + 44]
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov gs, ax
+    ; Load user data segments.
+    mov dx, [eax + 44]
+    mov ds, dx
+    mov es, dx
+    mov fs, dx
+    mov gs, dx
 
-    ; restore general purpose regs
-    push DWORD [ebp + 4]
-    call task_restore_gp_regs
-    add esp, 4  ; restore the stack
+    ; Restore general-purpose registers.
+    mov edi, [eax]
+    mov esi, [eax + 4]
+    mov ebp, [eax + 8]
+    mov ebx, [eax + 12]
+    mov edx, [eax + 16]
+    mov ecx, [eax + 20]
+    mov eax, [eax + 24]
 
     ; Screw you guys, I'm going to User Land!
     iretd

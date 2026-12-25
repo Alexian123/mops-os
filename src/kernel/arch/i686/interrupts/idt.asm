@@ -45,11 +45,12 @@ int80h_wrapper:
     push esp                    ; pointer to interrupt frame
     push eax                    ; command code
     call int80h_handler
-    mov DWORD [tmp_res], eax    ; save return value
     add esp, 8
 
+    ; preserve the int80h_handler result while restoring registers
+    mov [esp + 28], eax
+
     popad
-    mov eax, [tmp_res]
     sti
     iret
 
@@ -66,5 +67,3 @@ isr_ptr_table:
         isr_ptr_table_entry i
     %assign i i+1
     %endrep
-
-tmp_res: dd 0

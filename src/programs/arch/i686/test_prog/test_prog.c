@@ -7,6 +7,16 @@
 
 int main(int argc, char **argv) {
     printf("Started testprog\n");
+    
+    // do someting slow
+    for (int i = 0; i < 20000; ++i) {
+        void *ptr = malloc(1024);
+        memset(ptr, 0xFF, 1024);
+        free(ptr);
+    }
+
+    printf("Terminating testprog\n");
+    return -2000;
 
     printf("Received %d cli args\n", argc);
     for (int i = 0; i < argc; ++i) {

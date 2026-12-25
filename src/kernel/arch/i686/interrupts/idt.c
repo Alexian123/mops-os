@@ -99,6 +99,11 @@ static void _idt_exception_callback(int interrupt) {
     task_run_next();
 }
 
+static void _idt_irq0_callback(int interrupt) {
+    outb(0x20, 0x20);
+    task_run_next();
+}
+
 void ASMCALL general_interrupt_handler(int interrupt, struct interrupt_frame *fp) {
     kernel_resume();
 
@@ -146,6 +151,9 @@ void idt_init(void) {
     for (int i = 0; i < CPU_EXCEPTIONS; ++i) {
         idt_set_callback(i, _idt_exception_callback);
     }
+
+    // register timer irq callback
+    idt_set_callback(IRQ_START_INDEX, _idt_irq0_callback);
 
     // register int80h commands
     int80h_init();

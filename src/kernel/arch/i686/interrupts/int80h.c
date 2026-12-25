@@ -61,13 +61,13 @@ static int _int80h_cmd0_proc_exit(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     PROCESS *proc = task_get_process(crt);
     PROCESS *parent = process_get_parent(proc);
-    
-    // kill process
-    process_terminate(proc);
+    int code = (int)task_get_stack_element(crt, 0);
 
     // notify parent of termination
-    int code = (int)task_get_stack_element(crt, 0);
     process_notify_child_terminated(parent, code);
+
+    // kill process
+    process_terminate(proc);
 
     // continue with another task
     task_run_next();
@@ -80,6 +80,7 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
     char *filename_user = task_get_stack_element(crt, 0);
     int argc = (int)task_get_stack_element(crt, 1);
     void* argv_user = task_get_stack_element(crt, 2);
+    int run_in_bg = (int)task_get_stack_element(crt, 3);
 
     if (argc < 1)
         return -STATUS_INVALID_ARG_ERROR;
@@ -108,7 +109,9 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
         kfree(argv_user_ptrs);
         return PTR_ERR(proc);
     }
-    process_switch(proc);
+    if (!run_in_bg) {
+        process_switch(proc);
+    }
 
     // copy each arg string individually
     char **argv = process_malloc(proc, argv_size);
@@ -166,8 +169,10 @@ static int _int80h_cmd2_proc_get_args(struct interrupt_frame *fp) {
 }
 
 static int _int80h_cmd3_getc(struct interrupt_frame *fp) {
+    //printf("KERNEL: called int80h getc\n");
     char c = 0;
     int res = keyboard_pop(&c);
+    //printf("KERNEL: returning %c from getc\n", c);
     return res == STATUS_OK ? c : 0;
 }
 

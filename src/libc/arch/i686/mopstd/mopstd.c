@@ -6,18 +6,22 @@
 #define CHILD_STATE_TERMINATED  3       // process has child and it terminated
 #define CHILD_STATE_EXCEPTION   4         // process has child and it terminated with exception
 
-extern int _exec(const char *filename, int argc, char **argv);
+extern int _exec(const char *filename, int argc, char **argv, int run_in_background);
 extern int _get_child_state(void);
 extern int _get_child_exit_code(void);
 extern void _exit(int status);
 
-int exec(const char *filename, int argc, char **argv) {
+int exec(const char *filename, int argc, char **argv, int run_in_background) {
     if (!filename || argc < 1 || !argv || !*argv) return -1;
 
-    int ret_code = _exec(filename, argc, argv);
+    int ret_code = _exec(filename, argc, argv, run_in_background);
     if (ret_code < 0) {
         // process failed to start
         return ret_code;
+    }
+
+    if (run_in_background) {
+        return 0;
     }
 
     // keep reading the process state until termination or error

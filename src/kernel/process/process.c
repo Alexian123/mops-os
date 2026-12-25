@@ -108,14 +108,13 @@ PROCESS* process_get_parent(PROCESS *proc) {
 }
 
 int process_switch(PROCESS *proc) {
-    // TODO: save current process state
     crt_proc = proc;
     return STATUS_OK;
 }
 
 int process_terminate(PROCESS *proc) {
     if (!proc) return -STATUS_INVALID_ARG_ERROR;
-
+    
     int res = _process_free_mem_allocs(proc);
     if (res != STATUS_OK) {
         return res;
@@ -134,12 +133,11 @@ int process_terminate(PROCESS *proc) {
     procs_arr[proc->pid] = NULL;
 
     if (crt_proc == proc) {
-        for (int i = 0; i < MAX_PROCESSES; ++i) {
-            if (procs_arr[i]) {
-                return process_switch(procs_arr[i]);
-            }
+        // switch to parent process
+        if (proc->parent == NULL) {
+            kernel_panic("Attempted to terminate the first ever process!");
         }
-        kernel_panic("No process left to switch to!");
+        process_switch(proc->parent);
     }
 
     kfree(proc);

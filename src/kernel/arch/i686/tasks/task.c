@@ -42,7 +42,6 @@ static struct task *crt_task = NULL;
 static struct task *task_head = NULL;   // linked list start
 static struct task *task_tail = NULL;   // linked list end
 
-extern void ASMCALL task_restore_gp_regs(struct registers *regs);
 extern void ASMCALL task_set_user_segment_regs(void);
 extern void ASMCALL task_return(struct registers *regs);
 
@@ -56,6 +55,7 @@ static int _task_init(struct task *task, PROCESS *proc) {
         return -STATUS_NO_MEMORY_ERROR;
     }
 
+    task->regs.flags = 0x202;
     task->regs.ip = (u32)process_get_program_entry(proc);
     task->regs.ss = USER_DATA_SEGMENT;
     task->regs.cs = USER_CODE_SEGMENT;
@@ -67,21 +67,18 @@ static int _task_init(struct task *task, PROCESS *proc) {
 static void _task_list_remove(struct task *task) {
     if (!task) return;
 
-    if (task->prev) {
+    if (task->prev)
         task->prev->next = task->next;
-    }
-
-    if (task == task_head) {
+    else
         task_head = task->next;
-    }
 
-    if (task == task_tail) {
+    if (task->next)
+        task->next->prev = task->prev;
+    else
         task_tail = task->prev;
-    }
 
-    if (task == crt_task) {
-        crt_task = task_get_next();
-    }
+    task->next = NULL;
+    task->prev = NULL;
 }
 
 static void _task_save_state(struct task *task, struct interrupt_frame *fp) {
