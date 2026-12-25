@@ -108,6 +108,7 @@ PROCESS* process_get_parent(PROCESS *proc) {
 }
 
 int process_switch(PROCESS *proc) {
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
     crt_proc = proc;
     return STATUS_OK;
 }

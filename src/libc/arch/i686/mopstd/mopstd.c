@@ -14,6 +14,7 @@ extern int _proc_list(unsigned int *pid_out, int max);
 extern int _proc_get_name(unsigned int pid, char *name_out, int max_len);
 extern int _proc_signal(unsigned int pid, int signal);
 extern unsigned int _proc_get_pid(void);
+extern int _proc_bring_to_front(unsigned int pid);
 
 int exec(const char *filename, int argc, char **argv, int run_in_background) {
     if (!filename || argc < 1 || !argv || !*argv) return -1;
@@ -73,4 +74,8 @@ int proc_signal(unsigned int pid, int signal) {
 
 unsigned int proc_get_pid(void) {
     return _proc_get_pid();
+}
+
+int proc_bring_to_front(unsigned int pid) {
+    return _proc_bring_to_front(pid);
 }

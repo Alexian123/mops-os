@@ -19,7 +19,8 @@ typedef enum int80h_command_id
     CMD9_PROC_LIST                  = 9,
     CMD10_PROC_GET_NAME             = 10,
     CMD11_PROC_SIGNAL               = 11,
-    CMD12_PROC_GET_SELF_PID         = 12
+    CMD12_PROC_GET_SELF_PID         = 12,
+    CMD13_PROC_BRING_TO_FRONT       = 13
 } int80h_cmd_id_t;
 
 void int80h_init(void);

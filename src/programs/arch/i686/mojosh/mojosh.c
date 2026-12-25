@@ -61,6 +61,8 @@ int main(int argc, char **argv) {
                 printf("pid: %u\n", res);
                 res = 0;
             }
+        } else if (strcmp(*argv, "fg") == 0) {
+            res =  proc_bring_to_front(atoi(argv[1]));
         } else {
             res = -1;
             printf("Unknown command: %s\n", line_buf);

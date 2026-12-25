@@ -116,3 +116,17 @@ _proc_get_pid:
 
     pop ebp
     ret
+
+; int _proc_bring_to_front(unsigned int pid)
+global _proc_bring_to_front
+_proc_bring_to_front:
+    push ebp
+    mov ebp, esp
+
+    push DWORD [ebp + 8]
+    mov eax, 13  ; cmd code 13 - proc_bring_to_front
+    int 80h
+    add esp, 4
+
+    pop ebp
+    ret

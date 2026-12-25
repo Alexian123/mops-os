@@ -8,8 +8,6 @@
 int main(int argc, char **argv) {
     printf("Started testprog\n");
 
-    while(1);
-
     // do someting slow
     for (int i = 0; i < 30000; ++i) {
         void *ptr = malloc(1024);
