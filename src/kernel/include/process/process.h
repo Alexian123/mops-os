@@ -38,6 +38,8 @@ char** process_get_argv(PROCESS *proc);
 void* process_malloc(PROCESS *proc, szt size);
 void process_free(PROCESS *proc, void *ptr);
 
+void process_putc(PROCESS *proc, char c);
+
 enum process_child_state process_get_child_state(PROCESS *proc);
 void process_notify_child_started(PROCESS *proc);
 void process_notify_child_terminated(PROCESS *proc, int exit_code);

@@ -1,5 +1,6 @@
 #include <process/process.h>
 
+#include <arch/i686/drivers/vga_text.h>
 #include <arch/i686/tasks/task.h>
 #include <arch/i686/paging.h>
 #include <arch/i686/kernel_utils.h>
@@ -52,7 +53,9 @@ struct process
 
     void *stack;        // phys address of proc stack
     u32 size;           // limit of 'ptr'
+
     struct keyboard_buffer kbd_buff;
+    struct vga_buffer vga_buff;
 };
 
 static struct process *crt_proc = NULL;
@@ -109,6 +112,15 @@ PROCESS* process_get_parent(PROCESS *proc) {
 
 int process_switch(PROCESS *proc) {
     if (!proc) return -STATUS_INVALID_ARG_ERROR;
+    
+    // save crt proc vga buffer
+    if (crt_proc) {
+        vga_save_buffer(&crt_proc->vga_buff);
+    }
+
+    // load new proc vga buffer
+    vga_load_buffer(&proc->vga_buff);
+
     crt_proc = proc;
     return STATUS_OK;
 }
@@ -240,6 +252,15 @@ void process_free(PROCESS *proc, void *ptr) {
             alloc->phys_end = NULL;
             kfree(ptr);
         }
+    }
+}
+
+void process_putc(PROCESS *proc, char c) {
+    if (!proc) return;
+    if (proc == crt_proc) {
+        vga_putc(c);
+    } else {
+        vga_putc_external(c, &proc->vga_buff);
     }
 }
 

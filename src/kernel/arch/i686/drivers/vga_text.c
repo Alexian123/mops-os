@@ -6,7 +6,7 @@
 #include <libk/string.h>
 #include <libk/ctype.h>
 
-static volatile u8* const vga = (volatile u8*)VGA_ADDRESS;
+static volatile u8* vga = (volatile u8*)VGA_ADDRESS;
 
 static u8 color = 0x0F;
 static u8 tab_size = 4;
@@ -104,4 +104,41 @@ int vga_puts(const char *str) {
         ++count;
     }
     return count;
+}
+
+void vga_putc_external(char c, struct vga_buffer *external_buffer) {
+    // save position
+    u8 saved_row = row;
+    u8 saved_col = col;
+
+    // temporarely write to external buffer
+    vga = external_buffer->buffer;
+    row = external_buffer->row;
+    col = external_buffer->col;
+    vga_putc(c);
+
+    // update position in external buffer
+    external_buffer->row = row;
+    external_buffer->col = col;
+    
+    // set back the real screen buffer and position
+    vga = (volatile u8*)VGA_ADDRESS;
+    col = saved_col;
+    row = saved_row;
+}
+
+int vga_save_buffer(struct vga_buffer *dst) {
+    if (!dst) return -STATUS_INVALID_ARG_ERROR;
+    memcpy(dst->buffer, (void*)vga, VGA_BUFF_TOTAL_SIZE);
+    dst->col = col;
+    dst->row = row;
+    return STATUS_OK;
+}
+
+int vga_load_buffer(const struct vga_buffer *src) {
+    if (!src) return -STATUS_INVALID_ARG_ERROR;
+    memcpy((void*)vga, src->buffer, VGA_BUFF_TOTAL_SIZE);
+    col = src->col;
+    row = src->row;
+    return STATUS_OK;
 }

@@ -192,9 +192,10 @@ static int _int80h_cmd3_getc(struct interrupt_frame *fp) {
 static int _int80h_cmd4_putc(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     int c = (int)task_get_stack_element(crt, 0);
-    vga_putc((char)c);
+    PROCESS *proc = task_get_process(crt);
+    process_putc(proc, (char)c);
     if ((char)c == '\r') {
-        vga_putc('\n');
+        process_putc(proc, '\n');
     }
     return c;
 }
