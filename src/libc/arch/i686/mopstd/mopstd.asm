@@ -89,3 +89,30 @@ _proc_get_name:
 
     pop ebp
     ret
+
+; int _proc_signal(unsigned int pid, int signal)
+global _proc_signal
+_proc_signal:
+    push ebp
+    mov ebp, esp
+
+    push DWORD [ebp + 12]
+    push DWORD [ebp + 8]
+    mov eax, 11  ; cmd code 11 - proc_signal
+    int 80h
+    add esp, 8
+
+    pop ebp
+    ret
+
+; unsigned int _proc_get_pid(void)
+global _proc_get_pid
+_proc_get_pid:
+    push ebp
+    mov ebp, esp
+
+    mov eax, 12  ; cmd code 12 - _proc_get_pid
+    int 80h
+
+    pop ebp
+    ret

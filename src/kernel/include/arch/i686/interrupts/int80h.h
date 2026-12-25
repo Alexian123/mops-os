@@ -17,7 +17,9 @@ typedef enum int80h_command_id
     CMD7_PROC_GET_CHILD_STATE       = 7,
     CMD8_PROC_GET_CHILD_EXIT_CODE   = 8,
     CMD9_PROC_LIST                  = 9,
-    CMD10_PROC_GET_NAME             = 10
+    CMD10_PROC_GET_NAME             = 10,
+    CMD11_PROC_SIGNAL               = 11,
+    CMD12_PROC_GET_SELF_PID         = 12
 } int80h_cmd_id_t;
 
 void int80h_init(void);

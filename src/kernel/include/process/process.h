@@ -25,6 +25,7 @@ PROCESS* process_get_parent(PROCESS *proc);
 int process_switch(PROCESS *proc);
 int process_terminate(PROCESS *proc);
 
+u32 process_get_pid(PROCESS *proc);
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc);
 void* process_get_program_entry(PROCESS *proc);
 struct task* process_get_main_task(PROCESS *proc);

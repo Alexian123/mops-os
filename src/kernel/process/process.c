@@ -144,6 +144,11 @@ int process_terminate(PROCESS *proc) {
     return STATUS_OK;
 }
 
+u32 process_get_pid(PROCESS *proc) {
+    if (!proc) return (u32)-1;
+    return proc->pid;
+}
+
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc) {
     if (!proc) return NULL;
     return &proc->kbd_buff;

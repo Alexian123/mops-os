@@ -13,6 +13,9 @@
 
 #include <libk/string.h>
 
+#define SIG_NONE    0
+#define SIG_KILL    1 
+
 static int80h_command_func_t int80h_commands[MAX_INT80H_COMMANDS];
 
 // default int80h commands
@@ -26,7 +29,9 @@ static int _int80h_cmd6_free(struct interrupt_frame *fp);
 static int _int80h_cmd7_proc_get_child_state(struct interrupt_frame *fp);
 static int _int80h_cmd8_proc_get_child_exit_code(struct interrupt_frame *fp);
 static int _int80h_cmd9_proc_list(struct interrupt_frame *fp);
-static int _int80h_cmd9_proc_get_name(struct interrupt_frame *fp);
+static int _int80h_cmd10_proc_get_name(struct interrupt_frame *fp);
+static int _int80h_cmd11_proc_signal(struct interrupt_frame *fp);
+static int _int80h_cmd12_proc_get_self_pid(struct interrupt_frame *fp);
 
 void int80h_init(void) {
     memset(int80h_commands, 0, sizeof(int80h_commands));
@@ -40,7 +45,9 @@ void int80h_init(void) {
     int80h_register_command(CMD7_PROC_GET_CHILD_STATE, _int80h_cmd7_proc_get_child_state);
     int80h_register_command(CMD8_PROC_GET_CHILD_EXIT_CODE, _int80h_cmd8_proc_get_child_exit_code);
     int80h_register_command(CMD9_PROC_LIST, _int80h_cmd9_proc_list);
-    int80h_register_command(CMD10_PROC_GET_NAME, _int80h_cmd9_proc_get_name);
+    int80h_register_command(CMD10_PROC_GET_NAME, _int80h_cmd10_proc_get_name);
+    int80h_register_command(CMD11_PROC_SIGNAL, _int80h_cmd11_proc_signal);
+    int80h_register_command(CMD12_PROC_GET_SELF_PID, _int80h_cmd12_proc_get_self_pid);
 }
 
 int int80h_handle_command(int cmd, struct interrupt_frame *fp) {
@@ -227,7 +234,7 @@ static int _int80h_cmd9_proc_list(struct interrupt_frame *fp) {
     return process_list(list_out_phys, list_max);
 }
 
-static int _int80h_cmd9_proc_get_name(struct interrupt_frame *fp) {
+static int _int80h_cmd10_proc_get_name(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     u32 pid = (u32) task_get_stack_element(crt, 0);
     PROCESS *proc = process_get((int)pid);
@@ -236,8 +243,43 @@ static int _int80h_cmd9_proc_get_name(struct interrupt_frame *fp) {
     void *name_out_user = task_get_stack_element(crt, 1);
     int name_max = (int)task_get_stack_element(crt, 2);
     if (name_max <= 0) return -STATUS_INVALID_ARG_ERROR;
-    
+
     char *name_out_phys = (char*)task_resolve_virtual_address(crt, name_out_user);
     strncpy(name_out_phys, process_get_name(proc), name_max);
     return STATUS_OK;
+}
+
+static int _int80h_cmd11_proc_signal(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    PROCESS *parent = process_get_parent(task_get_process(crt));
+    u32 pid = (u32) task_get_stack_element(crt, 0);
+    int signal = (int) task_get_stack_element(crt, 1);
+
+    if (signal < 0) return -STATUS_INVALID_ARG_ERROR;
+
+    PROCESS *proc = process_get((int)pid);
+    if (!proc) return -STATUS_INVALID_ARG_ERROR;
+
+    switch (signal) {
+        case SIG_NONE:
+            // do nothing
+            break;
+
+        case SIG_KILL:
+            if (proc == parent) 
+                return -STATUS_FORBIDDEN;   // cannot kill parents (even if the may deserve it)
+            process_notify_child_terminated(process_get_parent(proc), -2000);
+            return process_terminate(proc);
+
+        default:    // signal not supported (yet?)
+            return -STATUS_UNSUPPORTED_ERROR;
+    }
+
+    return STATUS_OK;
+}
+
+static int _int80h_cmd12_proc_get_self_pid(struct interrupt_frame *fp) {
+    TASK *crt = task_get_current();
+    PROCESS *proc = task_get_process(crt);
+    return process_get_pid(proc);
 }

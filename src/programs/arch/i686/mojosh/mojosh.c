@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <mopstd.h>
+#include <stdlib.h>
 
 #include "parser.h"
 
@@ -52,6 +53,14 @@ int main(int argc, char **argv) {
                 printf("%d\t%s\n", pid_list[i], proc_name);
             }
             res = get_name_res;
+        } else if (strcmp(*argv, "kill") == 0) {
+            res = proc_signal(atoi(argv[1]), 1);
+        } else if (strcmp(*argv, "pid") == 0) {
+            res = proc_get_pid();
+            if (res >= 0) {
+                printf("pid: %u\n", res);
+                res = 0;
+            }
         } else {
             res = -1;
             printf("Unknown command: %s\n", line_buf);
