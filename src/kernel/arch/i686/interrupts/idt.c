@@ -87,13 +87,15 @@ static void _idt_set(int interrupt, void *addr) {
 static void _idt_exception_callback(int interrupt) {
     TASK *crt = task_get_current();
     PROCESS *proc = task_get_process(crt);
+    pid_t pid = process_get_pid(proc);
     PROCESS *parent = process_get_parent(proc);
     
+    // notify parent of termination with exception
+    process_set_child_state(parent, pid, CHILD_STATE_EXCEPTION);
+    process_set_child_exit_code(parent, pid, interrupt); // ret code will be exception number (>0)
+
     // kill process
     process_terminate(proc);
-
-    // notify parent of termination
-    process_notify_child_exception(parent, interrupt); // ret code will be exception number (>0)
 
     // run something else
     task_run_next();

@@ -95,7 +95,10 @@ int keyboard_push(char c) {
 
         // signal kill with ctrl+c
         if (c == 'c' && mods.ctrl) {
-            process_notify_child_terminated(process_get_parent(proc), -2000);
+            PROCESS *parent = process_get_parent(proc);
+            pid_t pid = process_get_pid(proc);
+            process_set_child_state(parent, pid, CHILD_STATE_TERMINATED);
+            process_set_child_exit_code(parent, pid, -2000);
             process_terminate(proc);
             return STATUS_OK;
         }

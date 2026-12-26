@@ -7,25 +7,28 @@ struct keyboard_buffer;
 struct task;
 
 typedef struct process PROCESS;
+typedef int pid_t;
 
 enum process_child_state
 {
-    CHILD_STATE_INVALID = 0,          // process is invalid
-    CHILD_STATE_CHILDFREE = 1,        // process has no child
-    CHILD_STATE_RUNNING = 2,          // process has child and it is running
-    CHILD_STATE_TERMINATED = 3,       // process has child and it terminated
-    CHILD_STATE_EXCEPTION = 4         // process has child and it terminated with exception
+    CHILD_STATE_NONE            = 0,          // no child process
+    CHILD_STATE_IDLE            = 1,          // child is idle
+    CHILD_STATE_RUNNING         = 2,          // child is running
+    CHILD_STATE_TERMINATED      = 3,          // child has terminated
+    CHILD_STATE_EXCEPTION       = 4           // child has terminated with exception
 };
+
+void process_load_first(void);
 
 PROCESS* process_load(const char *filename, PROCESS *parent);
 PROCESS* process_get_current(void);
-PROCESS* process_get(int pid);
+PROCESS* process_get(pid_t pid);
 PROCESS* process_get_parent(PROCESS *proc);
 
 int process_switch(PROCESS *proc);
 int process_terminate(PROCESS *proc);
 
-u32 process_get_pid(PROCESS *proc);
+pid_t process_get_pid(PROCESS *proc);
 struct keyboard_buffer* process_get_keyboard_buffer(PROCESS *proc);
 void* process_get_program_entry(PROCESS *proc);
 struct task* process_get_main_task(PROCESS *proc);
@@ -40,12 +43,12 @@ void process_free(PROCESS *proc, void *ptr);
 
 void process_putc(PROCESS *proc, char c);
 
-enum process_child_state process_get_child_state(PROCESS *proc);
-void process_notify_child_started(PROCESS *proc);
-void process_notify_child_terminated(PROCESS *proc, int exit_code);
-void process_notify_child_exception(PROCESS *proc, int exception_no);
-void process_reset_child_state(PROCESS *proc);
-int process_get_child_exit_code(PROCESS *proc);
-int process_list(u32 *list_out, int max);
+int process_set_child_state(PROCESS *proc, pid_t child_pid, enum process_child_state state);
+int process_get_child_state(PROCESS *proc, pid_t child_pid, enum process_child_state *state_out);
+
+int process_set_child_exit_code(PROCESS *proc, pid_t child_pid, int exit_code);
+int process_get_child_exit_code(PROCESS *proc, pid_t child_pid, int *exit_code_out);
+
+int process_list(pid_t *list_out, int max);
 
 #endif

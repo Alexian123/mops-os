@@ -31,18 +31,24 @@ struct process_args
     char **argv;
 };
 
+struct child_process_info
+{
+    pid_t pid;
+    enum process_child_state state;
+    int exit_code;  // return code of child process, only valid if child_state is 3 or 4
+                    // if child_state is 4, the code represents the exception number
+};
+
 struct process
 {
-    u32 pid;
+    pid_t pid;
     char name[PATH_MAX_LEN];
     TASK *main;
     struct process_alloc mem_allocs[MAX_PROCESS_MEM_ALLOCS];
     struct process_args args;
 
-    struct process *parent;                     // NULL only for first process creted by kernel
-    enum process_child_state child_state;       // 1 child policy iykyk
-    int child_exit_code;                        // return code of child process, only valid if child_state is 3 or 4
-                                                // if child_state is 4, the code represents the exception number
+    struct process *parent;  // NULL only for first process creted by kernel
+    struct child_process_info children[MAX_PROCESS_CHILDREN];
 
     u8 filetype;
     union 
@@ -73,6 +79,8 @@ static int _process_find_free_slot(void);
 static int _process_find_free_mem_alloc_slot(struct process *proc);
 static int _process_free_mem_allocs(struct process *proc);
 static int _process_free_data(struct process *proc);
+static int _process_init_child_info(struct process *proc, pid_t child_pid);
+static struct child_process_info* _process_find_child_info(struct process *proc, pid_t child_pid);
 
 PROCESS* process_load(const char *filename, PROCESS *parent) {
     if (!filename)
@@ -90,6 +98,11 @@ PROCESS* process_load(const char *filename, PROCESS *parent) {
     if (res != STATUS_OK) {
         return ERR_PTR(res);
     }
+
+    // inform parent of child's birth
+    if (parent) {
+        _process_init_child_info(parent, proc->pid);
+    }
     
     proc->parent = parent;
     return proc;
@@ -99,7 +112,7 @@ PROCESS* process_get_current(void) {
     return crt_proc;
 }
 
-PROCESS* process_get(int pid) {
+PROCESS* process_get(pid_t pid) {
     if (pid < 0 || pid >= MAX_PROCESSES)
         return NULL;
     return procs_arr[pid];
@@ -127,8 +140,27 @@ int process_switch(PROCESS *proc) {
 
 int process_terminate(PROCESS *proc) {
     if (!proc) return -STATUS_INVALID_ARG_ERROR;
-    
-    int res = _process_free_mem_allocs(proc);
+
+    // check if first process
+    if (proc->parent == NULL) {
+        return -STATUS_FORBIDDEN;
+    }
+
+    // kill all running children recursively (no witnesses)
+    int res = 0;
+    PROCESS *child = NULL;
+    for (int i = 0; i < MAX_PROCESS_CHILDREN; ++i) {
+        if (proc->children[i].state == CHILD_STATE_RUNNING) {
+            child = process_get(proc->children[i].pid);
+            if (child) {
+                res = process_terminate(child);
+                if (res != STATUS_OK)
+                    return res;
+            } 
+        }
+    }
+
+    res = _process_free_mem_allocs(proc);
     if (res != STATUS_OK) {
         return res;
     }
@@ -147,9 +179,6 @@ int process_terminate(PROCESS *proc) {
 
     if (crt_proc == proc) {
         // switch to parent process
-        if (proc->parent == NULL) {
-            kernel_panic("Attempted to terminate the first ever process!");
-        }
         process_switch(proc->parent);
     }
 
@@ -157,8 +186,8 @@ int process_terminate(PROCESS *proc) {
     return STATUS_OK;
 }
 
-u32 process_get_pid(PROCESS *proc) {
-    if (!proc) return (u32)-1;
+pid_t process_get_pid(PROCESS *proc) {
+    if (!proc) return -1;
     return proc->pid;
 }
 
@@ -264,39 +293,39 @@ void process_putc(PROCESS *proc, char c) {
     }
 }
 
-enum process_child_state process_get_child_state(PROCESS *proc) {
-    if (!proc) return CHILD_STATE_INVALID;
-    return proc->child_state;
+int process_set_child_state(PROCESS *proc, pid_t child_pid, enum process_child_state state) {
+    if (!proc || child_pid <= 0) return -STATUS_INVALID_ARG_ERROR;
+    struct child_process_info *info = _process_find_child_info(proc, child_pid);
+    if (!info) return -STATUS_INVALID_ARG_ERROR;  // child not present
+    info->state = state;
+    return STATUS_OK;
 }
 
-void process_notify_child_started(PROCESS *proc) {
-    if (!proc) return;
-    proc->child_state = CHILD_STATE_RUNNING;
+int process_get_child_state(PROCESS *proc, pid_t child_pid, enum process_child_state *state_out) {
+    if (!proc || child_pid <= 0 || !state_out) return -STATUS_INVALID_ARG_ERROR;
+    struct child_process_info *info = _process_find_child_info(proc, child_pid);
+    if (!info) return -STATUS_INVALID_ARG_ERROR;  // child not present
+    *state_out = info->state;
+    return STATUS_OK;
 }
 
-void process_notify_child_terminated(PROCESS *proc, int exit_code) {
-    if (!proc) return;
-    proc->child_state = CHILD_STATE_TERMINATED;
-    proc->child_exit_code = exit_code;
+int process_set_child_exit_code(PROCESS *proc, pid_t child_pid, int exit_code) {
+    if (!proc || child_pid <= 0) return -STATUS_INVALID_ARG_ERROR;
+    struct child_process_info *info = _process_find_child_info(proc, child_pid);
+    if (!info) return -STATUS_INVALID_ARG_ERROR;  // child not present
+    info->exit_code = exit_code;
+    return STATUS_OK;
 }
 
-void process_notify_child_exception(PROCESS *proc, int exception_no) {
-    if (!proc) return;
-    proc->child_state = CHILD_STATE_EXCEPTION;
-    proc->child_exit_code = exception_no;
+int process_get_child_exit_code(PROCESS *proc, pid_t child_pid, int *exit_code_out) {
+    if (!proc || child_pid <= 0 || !exit_code_out) return -STATUS_INVALID_ARG_ERROR;
+    struct child_process_info *info = _process_find_child_info(proc, child_pid);
+    if (!info) return -STATUS_INVALID_ARG_ERROR;  // child not present
+    *exit_code_out = info->exit_code;
+    return STATUS_OK;
 }
 
-void process_reset_child_state(PROCESS *proc) {
-    if (!proc) return;
-    proc->child_state = CHILD_STATE_CHILDFREE;
-}
-
-int process_get_child_exit_code(PROCESS *proc) {
-    if (!proc) return 0;
-    return proc->child_exit_code;
-}
-
-int process_list(u32 *list_out, int max) {
+int process_list(pid_t *list_out, int max) {
     if (!list_out) return -STATUS_INVALID_ARG_ERROR;
     if (max <= 0 || max > MAX_PROCESSES) return -STATUS_INVALID_ARG_ERROR;
     int count = 0;
@@ -576,4 +605,44 @@ static int _process_free_data(struct process *proc) {
     }
 
     return res;
+}
+
+static int _process_init_child_info(struct process *proc, pid_t child_pid) {
+    if (!proc || child_pid <= 0) return -STATUS_INVALID_ARG_ERROR;
+    
+    struct child_process_info *info = _process_find_child_info(proc, child_pid);
+    if (info && info->state != CHILD_STATE_NONE) {
+        return -STATUS_FORBIDDEN;   // already present
+    }
+
+    if (info) {
+        // reuse slot
+        info->state = CHILD_STATE_IDLE;
+        return STATUS_OK;
+    }
+
+    // try to find a free slot
+    for (int i = 0; i < MAX_PROCESS_CHILDREN; ++i) {
+        info = &proc->children[i];
+        if (info->state == CHILD_STATE_NONE) {
+            info->pid = child_pid;
+            info->state = CHILD_STATE_IDLE;
+            return STATUS_OK;
+        }
+    }
+
+    // no free slots
+    return -STATUS_NO_MEMORY_ERROR;
+}
+
+static struct child_process_info* _process_find_child_info(struct process *proc, pid_t child_pid) {
+    if (!proc || child_pid <= 0) return NULL;
+    struct child_process_info *info = NULL;
+    for (int i = 0; i < MAX_PROCESS_CHILDREN; ++i) {
+        if (proc->children[i].pid == child_pid) {
+            info = &proc->children[i];
+            break;
+        }
+    }
+    return info;
 }

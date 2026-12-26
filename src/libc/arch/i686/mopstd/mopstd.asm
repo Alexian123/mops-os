@@ -2,48 +2,38 @@
 
 section .asm
 
-; int _exec(const char *filename, int argc, char **argv, int run_in_background)
+; int _exec(const char *filename, int argc, char **argv)
 global _exec
 _exec:
     push ebp
     mov ebp, esp
 
     ; push args in reverse order! ask how I know
-    push DWORD [ebp + 20]
     push DWORD [ebp + 16]
     push DWORD [ebp + 12]
     push DWORD [ebp + 8]
     mov eax, 1  ; cmd code 1 - proc_exec
     int 80h
-    add esp, 16 ; pop 3 dwords
+    add esp, 12 ; pop 3 dwords
 
     pop ebp
     ret
 
-; int _get_child_state(void)
-global _get_child_state
-_get_child_state:
+; int _proc_query_child(int pid, int *exit_code_out)
+global _proc_query_child
+_proc_query_child:
     push ebp
     mov ebp, esp
 
-    mov eax, 7              ; cmd code 7 - proc_get_child_state
+    push DWORD [ebp + 12]
+    push DWORD [ebp + 8]
+    mov eax, 7  ; cmd code 7 - proc_query_child
     int 80h
+    add esp, 8
 
     pop ebp
     ret
     
-; int _get_child_exit_code(void)
-global _get_child_exit_code
-_get_child_exit_code:
-    push ebp
-    mov ebp, esp
-
-    mov eax, 8              ; cmd code 8 - proc_get_child_exit_code
-    int 80h
-
-    pop ebp
-    ret
-
 ; void _exit(int status)
 global _exit
 _exit:
@@ -59,7 +49,7 @@ _exit:
     pop ebp
     ret
 
-; int _proc_list(unsigned int *pid_out, int max)
+; int _proc_list(int *pid_out, int max)
 global _proc_list
 _proc_list:
     push ebp
@@ -74,7 +64,7 @@ _proc_list:
     pop ebp
     ret
 
-; int _proc_get_name(unsigned int pid, char *name_out, int max_len)
+; int _proc_get_name(int pid, char *name_out, int max_len)
 global _proc_get_name
 _proc_get_name:
     push ebp
@@ -90,7 +80,7 @@ _proc_get_name:
     pop ebp
     ret
 
-; int _proc_signal(unsigned int pid, int signal)
+; int _proc_signal(int pid, int signal)
 global _proc_signal
 _proc_signal:
     push ebp
@@ -105,7 +95,7 @@ _proc_signal:
     pop ebp
     ret
 
-; unsigned int _proc_get_pid(void)
+; int _proc_get_pid(void)
 global _proc_get_pid
 _proc_get_pid:
     push ebp
@@ -117,7 +107,7 @@ _proc_get_pid:
     pop ebp
     ret
 
-; int _proc_bring_to_front(unsigned int pid)
+; int _proc_bring_to_front(int pid)
 global _proc_bring_to_front
 _proc_bring_to_front:
     push ebp

@@ -12,7 +12,7 @@ int main(int argc, char **argv) {
     printf("Started mojosh.\n");
 
     char line_buf[LINE_BUFF_BYTES] = "";
-    unsigned int pid_list[PROCS_LIST_MAX];
+    int pid_list[PROCS_LIST_MAX];
     char proc_name[LINE_BUFF_BYTES] = "";
 
     int res = 0;
@@ -35,11 +35,19 @@ int main(int argc, char **argv) {
         if (strcmp(*argv, "run") == 0) {
             strcpy(line_buf, "0:/");
             strcat(line_buf, argv[1]);
-            res = exec(line_buf, argc - 1, argv + 1, 0);
+            res = exec(line_buf, argc - 1, argv + 1);
+            if (res > 0) {  // valid pid
+                if (proc_bring_to_front(res) == 0) {
+                    res = await(res);   // blocks current process
+                }
+            }
         } else if (strcmp(*argv, "runb") == 0) {
             strcpy(line_buf, "0:/");
             strcat(line_buf, argv[1]);
-            res = exec(line_buf, argc - 1, argv + 1, 1);
+            res = exec(line_buf, argc - 1, argv + 1);
+            if (res > 0) {
+                printf("Started process %s with pid %d in the background\n", argv[1], res);
+            }
         } else if (strcmp(*argv, "ps") == 0) {
             memset(pid_list, 0, PROCS_LIST_MAX);
             res = proc_list(pid_list, PROCS_LIST_MAX);
@@ -54,7 +62,12 @@ int main(int argc, char **argv) {
             }
             res = get_name_res;
         } else if (strcmp(*argv, "kill") == 0) {
-            res = proc_signal(atoi(argv[1]), 1);
+            int pid = atoi(argv[1]);
+            if (pid <= 0) {
+                res = -9;
+            } else {
+                res = proc_signal(pid, 1);
+            }
         } else if (strcmp(*argv, "pid") == 0) {
             res = proc_get_pid();
             if (res >= 0) {

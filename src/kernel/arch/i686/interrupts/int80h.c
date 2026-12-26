@@ -2,7 +2,6 @@
 #include <arch/i686/interrupts/idt.h>
 #include <arch/i686/kernel_utils.h>
 #include <arch/i686/tasks/task.h>
-#include <arch/i686/drivers/vga_text.h>
 
 #include <memory/kheap.h>
 #include <process/process.h>
@@ -26,8 +25,8 @@ static int _int80h_cmd3_getc(struct interrupt_frame *fp);
 static int _int80h_cmd4_putc(struct interrupt_frame *fp);
 static int _int80h_cmd5_malloc(struct interrupt_frame *fp);
 static int _int80h_cmd6_free(struct interrupt_frame *fp);
-static int _int80h_cmd7_proc_get_child_state(struct interrupt_frame *fp);
-static int _int80h_cmd8_proc_get_child_exit_code(struct interrupt_frame *fp);
+static int _int80h_cmd7_proc_query_child(struct interrupt_frame *fp);
+static int _int80h_cmd8_unused(struct interrupt_frame *fp);
 static int _int80h_cmd9_proc_list(struct interrupt_frame *fp);
 static int _int80h_cmd10_proc_get_name(struct interrupt_frame *fp);
 static int _int80h_cmd11_proc_signal(struct interrupt_frame *fp);
@@ -43,8 +42,8 @@ void int80h_init(void) {
     int80h_register_command(CMD4_PUTC, _int80h_cmd4_putc);
     int80h_register_command(CMD5_MALLOC, _int80h_cmd5_malloc);
     int80h_register_command(CMD6_FREE, _int80h_cmd6_free);
-    int80h_register_command(CMD7_PROC_GET_CHILD_STATE, _int80h_cmd7_proc_get_child_state);
-    int80h_register_command(CMD8_PROC_GET_CHILD_EXIT_CODE, _int80h_cmd8_proc_get_child_exit_code);
+    int80h_register_command(CMD7_PROC_QUERY_CHILD, _int80h_cmd7_proc_query_child);
+    int80h_register_command(CMD8_UNUSED, _int80h_cmd8_unused);
     int80h_register_command(CMD9_PROC_LIST, _int80h_cmd9_proc_list);
     int80h_register_command(CMD10_PROC_GET_NAME, _int80h_cmd10_proc_get_name);
     int80h_register_command(CMD11_PROC_SIGNAL, _int80h_cmd11_proc_signal);
@@ -73,11 +72,13 @@ void int80h_register_command(int80h_cmd_id_t cmd_id, int80h_command_func_t comma
 static int _int80h_cmd0_proc_exit(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     PROCESS *proc = task_get_process(crt);
+    pid_t pid = process_get_pid(proc);
     PROCESS *parent = process_get_parent(proc);
     int code = (int)task_get_stack_element(crt, 0);
 
     // notify parent of termination
-    process_notify_child_terminated(parent, code);
+    process_set_child_state(parent, pid, CHILD_STATE_TERMINATED);
+    process_set_child_exit_code(parent, pid, code);
 
     // kill process
     process_terminate(proc);
@@ -93,7 +94,6 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
     char *filename_user = task_get_stack_element(crt, 0);
     int argc = (int)task_get_stack_element(crt, 1);
     void* argv_user = task_get_stack_element(crt, 2);
-    int run_in_bg = (int)task_get_stack_element(crt, 3);
 
     if (argc < 1)
         return -STATUS_INVALID_ARG_ERROR;
@@ -118,12 +118,10 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
 
     PROCESS *parent = task_get_process(crt);
     PROCESS *proc = process_load(buf, parent);
-    if (IS_ERR(proc)) {
+    pid_t pid = process_get_pid(proc);
+    if (IS_ERR(proc) || pid <= 0) {
         kfree(argv_user_ptrs);
         return PTR_ERR(proc);
-    }
-    if (!run_in_bg) {
-        process_switch(proc);
     }
 
     // copy each arg string individually
@@ -132,6 +130,7 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
         kfree(argv_user_ptrs);
         return -STATUS_NO_MEMORY_ERROR;
     }
+
     char arg_buf[MAX_PROCESS_ARG_LEN];
     int i;
     for (i = 0; i < argc; ++i) {
@@ -153,14 +152,14 @@ static int _int80h_cmd1_proc_exec(struct interrupt_frame *fp) {
     kfree(argv_user_ptrs); // no longer needed
     process_set_args(proc, argc, argv);
 
-    // notify parent that child is about to start
-    process_notify_child_started(parent);
+    // notify parent that child is running
+    process_set_child_state(parent, pid, CHILD_STATE_RUNNING);
 
-    TASK *task = process_get_main_task(proc);
-    task_switch(task);
-    task_return_to_userspace(task);
+    // TASK *task = process_get_main_task(proc);
+    // task_switch(task);
+    // task_return_to_userspace(task);
 
-    return 0; // should not happen, trust me bro
+    return (int)pid;
 
 argv_copy_error:
     for (int j = 0; j < i; ++j)
@@ -182,11 +181,9 @@ static int _int80h_cmd2_proc_get_args(struct interrupt_frame *fp) {
 }
 
 static int _int80h_cmd3_getc(struct interrupt_frame *fp) {
-    //printf("KERNEL: called int80h getc\n");
     char c = 0;
     int res = keyboard_pop(&c);
-    //printf("KERNEL: returning %c from getc\n", c);
-    return res == STATUS_OK ? c : 0;
+    return res == STATUS_OK ? (int)c : 0;
 }
 
 static int _int80h_cmd4_putc(struct interrupt_frame *fp) {
@@ -215,17 +212,33 @@ static int _int80h_cmd6_free(struct interrupt_frame *fp) {
     return STATUS_OK;   // no return code expected
 }
 
-static int _int80h_cmd7_proc_get_child_state(struct interrupt_frame *fp) {
+static int _int80h_cmd7_proc_query_child(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
+    pid_t pid = (pid_t)task_get_stack_element(crt, 0);
     PROCESS *proc = task_get_process(crt);
-    return process_get_child_state(proc);
+
+    enum process_child_state state;
+    int res = process_get_child_state(proc, pid, &state);
+    if (res != STATUS_OK) return res;
+
+    if (state != CHILD_STATE_TERMINATED && state != CHILD_STATE_EXCEPTION)
+        return state; // no point in reading the return code
+
+    // we are sure the child terminated so we can read the return code
+    void *code_out_user = task_get_stack_element(crt, 1); 
+    int *code_out_phys = (int*)task_resolve_virtual_address(crt, code_out_user);
+    res = process_get_child_exit_code(proc, pid, code_out_phys);
+
+    // clear the child state to allow the child info slot to be overwritten in the future
+    process_set_child_state(proc, pid, CHILD_STATE_NONE);
+
+    if (res != STATUS_OK) return CHILD_STATE_NONE;
+
+    return (int)state;
 }
 
-static int _int80h_cmd8_proc_get_child_exit_code(struct interrupt_frame *fp) {
-    TASK *crt = task_get_current();
-    PROCESS *proc = task_get_process(crt);
-    process_reset_child_state(proc);    // sets child state to childless
-    return process_get_child_exit_code(proc);
+static int _int80h_cmd8_unused(struct interrupt_frame *fp) {
+    return STATUS_OK;
 }
 
 static int _int80h_cmd9_proc_list(struct interrupt_frame *fp) {
@@ -233,13 +246,13 @@ static int _int80h_cmd9_proc_list(struct interrupt_frame *fp) {
     void *list_out_user = task_get_stack_element(crt, 0);
     int list_max = (int)task_get_stack_element(crt, 1);  
     if (list_max <= 0) return -STATUS_INVALID_ARG_ERROR;
-    u32 *list_out_phys = (u32*)task_resolve_virtual_address(crt, list_out_user);
+    pid_t *list_out_phys = (pid_t*)task_resolve_virtual_address(crt, list_out_user);
     return process_list(list_out_phys, list_max);
 }
 
 static int _int80h_cmd10_proc_get_name(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
-    u32 pid = (u32) task_get_stack_element(crt, 0);
+    pid_t pid = (pid_t)task_get_stack_element(crt, 0);
     PROCESS *proc = process_get((int)pid);
     if (!proc) return -STATUS_INVALID_ARG_ERROR;
 
@@ -255,12 +268,12 @@ static int _int80h_cmd10_proc_get_name(struct interrupt_frame *fp) {
 static int _int80h_cmd11_proc_signal(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     PROCESS *parent = process_get_parent(task_get_process(crt));
-    u32 pid = (u32) task_get_stack_element(crt, 0);
-    int signal = (int) task_get_stack_element(crt, 1);
+    pid_t pid = (pid_t)task_get_stack_element(crt, 0);
+    int signal = (int)task_get_stack_element(crt, 1);
 
     if (signal < 0) return -STATUS_INVALID_ARG_ERROR;
 
-    PROCESS *proc = process_get((int)pid);
+    PROCESS *proc = process_get(pid);
     if (!proc) return -STATUS_INVALID_ARG_ERROR;
 
     switch (signal) {
@@ -271,7 +284,9 @@ static int _int80h_cmd11_proc_signal(struct interrupt_frame *fp) {
         case SIG_KILL:
             if (proc == parent) 
                 return -STATUS_FORBIDDEN;   // cannot kill parents (even if the may deserve it)
-            process_notify_child_terminated(process_get_parent(proc), -2000);
+            pid_t pid = process_get_pid(proc);
+            process_set_child_state(parent, pid, CHILD_STATE_TERMINATED);
+            process_set_child_exit_code(parent, pid, -2000);
             return process_terminate(proc);
 
         default:    // signal not supported (yet?)
@@ -289,7 +304,7 @@ static int _int80h_cmd12_proc_get_self_pid(struct interrupt_frame *fp) {
 
 static int _int80h_cmd13_proc_bring_to_front(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
-    u32 pid = (u32)task_get_stack_element(crt, 0);
+    pid_t pid = (pid_t)task_get_stack_element(crt, 0);
     PROCESS *proc = process_get(pid);
     return process_switch(proc);
 }

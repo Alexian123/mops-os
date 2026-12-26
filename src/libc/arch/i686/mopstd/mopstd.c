@@ -1,41 +1,26 @@
 #include <mopstd.h>
 
-#define CHILD_STATE_INVALID     0          // process is invalid
-#define CHILD_STATE_CHILDFREE   1        // process has no child
-#define CHILD_STATE_RUNNING     2          // process has child and it is running
-#define CHILD_STATE_TERMINATED  3       // process has child and it terminated
-#define CHILD_STATE_EXCEPTION   4         // process has child and it terminated with exception
-
-extern int _exec(const char *filename, int argc, char **argv, int run_in_background);
-extern int _get_child_state(void);
-extern int _get_child_exit_code(void);
+extern int _exec(const char *filename, int argc, char **argv);
+extern int _proc_query_child(int pid, int *exit_code_out);
 extern void _exit(int status);
-extern int _proc_list(unsigned int *pid_out, int max);
-extern int _proc_get_name(unsigned int pid, char *name_out, int max_len);
-extern int _proc_signal(unsigned int pid, int signal);
-extern unsigned int _proc_get_pid(void);
-extern int _proc_bring_to_front(unsigned int pid);
+extern int _proc_list(int *pid_out, int max);
+extern int _proc_get_name(int pid, char *name_out, int max_len);
+extern int _proc_signal(int pid, int signal);
+extern int _proc_get_pid(void);
+extern int _proc_bring_to_front(int pid);
 
-int exec(const char *filename, int argc, char **argv, int run_in_background) {
+int exec(const char *filename, int argc, char **argv) {
     if (!filename || argc < 1 || !argv || !*argv) return -1;
+    return _exec(filename, argc, argv);
+}
 
-    int ret_code = _exec(filename, argc, argv, run_in_background);
-    if (ret_code < 0) {
-        // process failed to start
-        return ret_code;
-    }
+int await(int pid) {
+    // keep querying the child process until termination or error
+    int proc_state = CHILD_STATE_NONE;
+    int exit_code = 0;
+    while ((proc_state = _proc_query_child(pid, &exit_code)) == CHILD_STATE_RUNNING);
 
-    if (run_in_background) {
-        return 0;
-    }
-
-    // keep reading the process state until termination or error
-    int proc_state = CHILD_STATE_INVALID;
-    while ((proc_state = _get_child_state()) == CHILD_STATE_RUNNING);
-
-    // read process exit code
-    int exit_code = _get_child_exit_code();
-
+    // check termination reason
     switch (proc_state) {
         case CHILD_STATE_TERMINATED:
             break;   // process terminated normally, so exit_code is valid
@@ -56,26 +41,26 @@ void exit(int status) {
     _exit(status);
 }
 
-int proc_list(unsigned int *pid_out, int max) {
+int proc_list(int *pid_out, int max) {
     if (!pid_out || max <= 0)
         return -1;
     return _proc_list(pid_out, max);
 }
 
-int proc_get_name(unsigned int pid, char *name_out, int max_len) {
+int proc_get_name(int pid, char *name_out, int max_len) {
     if (!name_out || max_len <= 0) return -1;
     return _proc_get_name(pid, name_out, max_len);
 }
 
-int proc_signal(unsigned int pid, int signal) {
+int proc_signal(int pid, int signal) {
     if (signal < 0) return -1;
     return _proc_signal(pid, signal); 
 }
 
-unsigned int proc_get_pid(void) {
+int proc_get_pid(void) {
     return _proc_get_pid();
 }
 
-int proc_bring_to_front(unsigned int pid) {
+int proc_bring_to_front(int pid) {
     return _proc_bring_to_front(pid);
 }
