@@ -23,16 +23,14 @@ _start:
     mov ebp, 0x00200000
     mov esp, ebp
 
-    ; fast enable A20 gate
-    in al, 0x92
-    or al, 2
-    out 0x92, al
-
     ; remap master PIC
     mov al, 00010001b
     out 0x20, al
 
     mov al, 20h ; master ISR should start here
+    out 0x21, al
+
+    mov al, 0x04 ; ICW3
     out 0x21, al
 
     mov al, 00000001b

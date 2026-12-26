@@ -84,7 +84,7 @@ static void _idt_set(int interrupt, void *addr) {
     }
 }
 
-static void _idt_exception_callback(int interrupt) {
+static void _idt_exception_callback(struct interrupt_frame *fp, int interrupt) {
     TASK *crt = task_get_current();
     PROCESS *proc = task_get_process(crt);
     pid_t pid = process_get_pid(proc);
@@ -101,7 +101,7 @@ static void _idt_exception_callback(int interrupt) {
     task_run_next();
 }
 
-static void _idt_irq0_callback(int interrupt) {
+static void _idt_irq0_callback(struct interrupt_frame *fp, int interrupt) {
     outb(0x20, 0x20);
     task_run_next();
 }
@@ -116,7 +116,7 @@ void ASMCALL general_interrupt_handler(int interrupt, struct interrupt_frame *fp
     interrupt_callback_func_t callback = callbacks[interrupt];
     if (callback) {
         task_current_save_state(fp);
-        callback(interrupt);
+        callback(fp, interrupt);
     } else if (interrupt < CPU_EXCEPTIONS) {
         // default exception behaviour
         kernel_panic("Unhandled CPU Exception: %s (%d)", exceptions[interrupt], interrupt);

@@ -35,6 +35,8 @@ start:
     mov ds, ax
     mov es, ax
     mov ss, ax
+    mov fs, ax
+    mov gs, ax
     mov sp, 0x7C00
     sti
 
@@ -97,10 +99,22 @@ gdt_descriptor:
     dw gdt_end - gdt_start - 1
     dd gdt_start
 
-message:    db 'Loading kernel...', 0Dh, 0Ah, 0
+message:    db 'Loading mops-os kernel...', 0Dh, 0Ah, 0
 
 [BITS 32]
 pmode_start:
+    mov ax, DATA_SEG
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+
+    ; enable the A20 line
+    in al, 0x92
+    or al, 2
+    out 0x92, al
+
     mov eax, 1                          ; starting sector LBA (bootloader=0)
     mov ecx, [PugFSReservedSectors]     ; total sectors to read (max 256 because of current ata impl)
     mov edi, 0x0100000                  ; target buffer (1MB)

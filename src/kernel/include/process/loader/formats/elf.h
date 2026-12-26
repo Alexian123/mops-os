@@ -58,7 +58,7 @@ typedef u16 elf32_half;
 typedef u32 elf32_word;
 typedef i32 elf32_sword;
 typedef u32 elf32_addr;
-typedef i32 elf32_off;
+typedef u32 elf32_off;
 
 struct elf32_phdr
 {

@@ -72,7 +72,7 @@ static void _gdt_convert_sane_to_expected(struct gdt_sane *sane, struct gdt *out
 void gdt_init(void) {
     memset(gdt_entries, 0, sizeof(gdt_entries));
     _gdt_convert_sane_to_expected(gdt_sane_entries, gdt_entries, NUM_GDT_SEGMENTS);
-    gdt_load(gdt_entries, sizeof(gdt_entries));
+    gdt_load(gdt_entries, sizeof(gdt_entries) - 1);
 }
 
 struct tss* gdt_get_tss(void) {

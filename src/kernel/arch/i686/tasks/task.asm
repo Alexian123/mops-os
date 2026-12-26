@@ -5,21 +5,21 @@ global task_return
 task_return:
     mov eax, [esp + 4]
 
-    ; Build the privilege-transition IRET frame.
-    push DWORD [eax + 44] ; SS
-    push DWORD [eax + 40] ; ESP
-    push DWORD [eax + 36] ; EFLAGS
-    push DWORD [eax + 32] ; CS
-    push DWORD [eax + 28] ; EIP
+    ; build the IRET frame
+    push DWORD [eax + 44] ; ss
+    push DWORD [eax + 40] ; esp
+    push DWORD [eax + 36] ; eflags
+    push DWORD [eax + 32] ; cs
+    push DWORD [eax + 28] ; eip
 
-    ; Load user data segments.
+    ; load user data segments
     mov dx, [eax + 44]
     mov ds, dx
     mov es, dx
     mov fs, dx
     mov gs, dx
 
-    ; Restore general-purpose registers.
+    ; restore general-purpose registers
     mov edi, [eax]
     mov esi, [eax + 4]
     mov ebp, [eax + 8]

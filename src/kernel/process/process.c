@@ -150,7 +150,7 @@ int process_terminate(PROCESS *proc) {
 
     // check if first process
     if (proc->parent == NULL) {
-        return -STATUS_FORBIDDEN;
+        kernel_panic("Attempted to terminate the first process!");
     }
 
     // kill all running children recursively (no witnesses)
@@ -177,8 +177,15 @@ int process_terminate(PROCESS *proc) {
         return res;
     }
 
-    kfree(proc->stack);
-    task_destroy(proc->main);
+    if (proc->stack) {
+        kfree(proc->stack);
+        proc->stack = NULL;
+    }
+
+    if (proc->main) {
+        task_destroy(proc->main);
+        proc->main = NULL;
+    }
 
     if (proc->pid < 0 || proc->pid >= MAX_PROCESSES)
         return -STATUS_INVALID_ARG_ERROR;
@@ -487,6 +494,7 @@ static int _process_load_bin(const char *filename, struct process *proc) {
 
     if (fs_fread(prog_bytes, stat.size, 1, fd) != 1) {
         res = -STATUS_IO_ERROR;
+        kfree(prog_bytes);
         goto out;
     }
 
@@ -530,13 +538,14 @@ static int _process_load_for_slot(const char *filename, struct process **proc_ou
     _process_init(process);
     int res = _process_load_data(filename, process);
     if (res != STATUS_OK) {
+        kfree(process);
         return res;
     }
 
     stack_ptr = kzalloc(PROGRAM_VIRTUAL_STACK_SIZE);
     if (!stack_ptr) {
-        // TODO: free the process data
-        return -STATUS_NO_MEMORY_ERROR;
+        res = -STATUS_NO_MEMORY_ERROR;
+        goto error;
     }
 
     strncpy(process->name, filename, sizeof(process->name));
@@ -546,22 +555,28 @@ static int _process_load_for_slot(const char *filename, struct process **proc_ou
     // create the task
     task = task_create(process);
     if (IS_ERR(task)) {
-        // TODO: free the process data
-        return PTR_ERR(task);
+        res = PTR_ERR(task);
+        goto error;
     }
 
     process->main = task;
 
     res = _process_map_memory(process);
     if (res != STATUS_OK) {
-        // TODO: free the process data
-        task_destroy(task);
-        return -STATUS_NO_MEMORY_ERROR;
+        res = -STATUS_NO_MEMORY_ERROR;
+        goto error;
     }
 
     *proc_out  = process;
     procs_arr[slot] = process;
     return STATUS_OK;
+
+error:
+    _process_free_data(process);
+    if (stack_ptr) kfree(stack_ptr);
+    if (task) task_destroy(task);
+    kfree(process);
+    return res;
 }
 
 static int _process_find_free_slot(void) {
@@ -597,11 +612,13 @@ static int _process_free_data(struct process *proc) {
     int res = STATUS_OK;
     switch (proc->filetype) {
         case EXEC_FILE_TYPE_ELF:
-            elf_free(proc->elf);
+            if (proc->elf)
+                elf_free(proc->elf);
             break;
 
         case EXEC_FILE_TYPE_BINARY:
-            kfree(proc->ptr);
+            if (proc->ptr)
+                kfree(proc->ptr);
             break;
 
         case EXEC_FILE_TYPE_INVALID:
