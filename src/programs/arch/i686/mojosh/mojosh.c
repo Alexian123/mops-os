@@ -81,5 +81,7 @@ int main(int argc, char **argv) {
             printf("Unknown command: %s\n", line_buf);
         }
     }
+
+    for(;;);
     return 0;
 }

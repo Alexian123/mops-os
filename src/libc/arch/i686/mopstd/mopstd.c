@@ -15,6 +15,8 @@ int exec(const char *filename, int argc, char **argv) {
 }
 
 int await(int pid) {
+    if (pid <= 0) return -999;
+
     // keep querying the child process until termination or error
     int proc_state = CHILD_STATE_NONE;
     int exit_code = 0;

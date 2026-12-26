@@ -88,6 +88,13 @@ PROCESS* process_load(const char *filename, PROCESS *parent) {
     if (crt_proc && !parent)
         kernel_panic("Non-first process must have a parent!");
 
+    // ensure the init process is not started more than once
+    if (procs_arr[0] != NULL) {
+        if (strneq(procs_arr[0]->name, filename, sizeof(procs_arr[0]->name))) {
+            return ERR_PTR(-STATUS_FORBIDDEN);
+        }
+    }
+
     int slot = _process_find_free_slot();
     if (slot < 0) {
         return ERR_PTR(-STATUS_NO_MEMORY_ERROR);

@@ -73,6 +73,9 @@ static int _int80h_cmd0_proc_exit(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     PROCESS *proc = task_get_process(crt);
     pid_t pid = process_get_pid(proc);
+    if (pid == 0)
+        return -STATUS_FORBIDDEN; // YOU'RE DONE WHEN I SAY YOU'RE DONE!
+
     PROCESS *parent = process_get_parent(proc);
     int code = (int)task_get_stack_element(crt, 0);
 
@@ -219,7 +222,7 @@ static int _int80h_cmd7_proc_query_child(struct interrupt_frame *fp) {
 
     enum process_child_state state;
     int res = process_get_child_state(proc, pid, &state);
-    if (res != STATUS_OK) return res;
+    if (res != STATUS_OK) return res; // are you even related?
 
     if (state != CHILD_STATE_TERMINATED && state != CHILD_STATE_EXCEPTION)
         return state; // no point in reading the return code
@@ -269,6 +272,9 @@ static int _int80h_cmd11_proc_signal(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     PROCESS *parent = process_get_parent(task_get_process(crt));
     pid_t pid = (pid_t)task_get_stack_element(crt, 0);
+    if (pid == 0)
+        return -STATUS_FORBIDDEN;   // the audacity to even attempt such a thing!
+
     int signal = (int)task_get_stack_element(crt, 1);
 
     if (signal < 0) return -STATUS_INVALID_ARG_ERROR;
@@ -305,6 +311,8 @@ static int _int80h_cmd12_proc_get_self_pid(struct interrupt_frame *fp) {
 static int _int80h_cmd13_proc_bring_to_front(struct interrupt_frame *fp) {
     TASK *crt = task_get_current();
     pid_t pid = (pid_t)task_get_stack_element(crt, 0);
+    if (pid == 0)
+        return -STATUS_FORBIDDEN; // nothing to see here, move on!
     PROCESS *proc = process_get(pid);
     return process_switch(proc);
 }

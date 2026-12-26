@@ -83,14 +83,14 @@ void ASMCALL kmain(void) {
     // init keyboard drivers
     keyboard_init();
 
-    PROCESS *proc = process_load("0:/mojosh.elf", NULL);
+    PROCESS *proc = process_load("0:/bobinit.elf", NULL);
     if (IS_ERR_OR_NULL(proc)) {
-        kernel_panic("Failed to load shell process!");
+        kernel_panic("Failed to load init process!");
     }
 
     char **argv = process_malloc(proc, sizeof(char*) * 2);
     argv[0] = process_malloc(proc, MAX_PROCESS_ARG_LEN);
-    strcpy(argv[0], "mojosh.elf");
+    strcpy(argv[0], "bobinit.elf");
     process_set_args(proc, 1, argv);
     process_switch(proc);
 
